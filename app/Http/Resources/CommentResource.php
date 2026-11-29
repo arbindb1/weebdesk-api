@@ -25,7 +25,8 @@ class CommentResource extends JsonResource
             'score' => $this->upvotes_count - $this->downvotes_count,
             'my_vote' => $this->resource->voteBy($request->user('sanctum')),
             'user' => new UserResource($this->whenLoaded('user')),
-            'replies' => CommentResource::collection($this->whenLoaded('replies')),
+            // Always a list: replies are one level deep, so a reply's own list is empty.
+            'replies' => $this->relationLoaded('replies') ? CommentResource::collection($this->replies) : [],
             'created_at' => $this->created_at,
         ];
     }

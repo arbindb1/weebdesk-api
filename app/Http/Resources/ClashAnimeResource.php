@@ -21,7 +21,7 @@ class ClashAnimeResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'image_url' => $this->image_url,
-            'value' => $this->when($this->revealed, fn () => $this->{$this->stat}),
+            'value' => $this->revealed ? $this->{$this->stat} : null,
         ];
     }
 }

@@ -15,7 +15,8 @@ class DailyDropGuessRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'guess' => ['required', 'string', 'max:255'],
+            'guess' => ['nullable', 'string', 'max:255'],
+            'skipped' => ['sometimes', 'boolean'],
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Resources\AnimeSummaryResource;
 use App\Models\Anime;
 
 class ArenaService
@@ -16,7 +17,7 @@ class ArenaService
         $anime = Anime::query()
             ->inRandomOrder()
             ->limit($size)
-            ->get(['id', 'title', 'image_url'])
+            ->get(AnimeSummaryResource::COLUMNS)
             ->values();
 
         $pairs = [];

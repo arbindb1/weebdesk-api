@@ -6,9 +6,16 @@ use App\Models\Anime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin Anime */
-class AnimePoolResource extends JsonResource
+/**
+ * Public card view of an anime: no stats, safe to show before a game reveals them.
+ *
+ * @mixin Anime
+ */
+class AnimeSummaryResource extends JsonResource
 {
+    /** Columns this resource reads; select only these. */
+    public const COLUMNS = ['id', 'title', 'image_url'];
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {

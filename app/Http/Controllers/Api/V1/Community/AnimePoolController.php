@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1\Community;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Community\AnimePoolRequest;
-use App\Http\Resources\AnimePoolResource;
+use App\Http\Resources\AnimeSummaryResource;
 use App\Models\Anime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -19,7 +19,7 @@ class AnimePoolController extends Controller
         $search = $request->string('q')->trim()->lower()->toString();
 
         $anime = Anime::query()
-            ->select(['id', 'title', 'image_url'])
+            ->select(AnimeSummaryResource::COLUMNS)
             ->when($search !== '', function (Builder $query) use ($search) {
                 // Treat % and _ in the search term as literal characters.
                 $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
@@ -33,6 +33,6 @@ class AnimePoolController extends Controller
             ->paginate($request->integer('limit', self::DEFAULT_LIMIT))
             ->withQueryString();
 
-        return AnimePoolResource::collection($anime);
+        return AnimeSummaryResource::collection($anime);
     }
 }

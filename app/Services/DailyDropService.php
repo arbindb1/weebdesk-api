@@ -4,17 +4,34 @@ namespace App\Services;
 
 use App\Models\Anime;
 use App\Models\DailyDropAttempt;
-use Closure;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 
+/**
+ * Daily "name the opening" puzzle.
+ *
+ * The app receives every clip and clue up front and reveals them locally, one
+ * per wrong guess. The title is never sent until the attempt is finished.
+ */
 class DailyDropService
 {
-    /** Deterministic pick so every guest gets the same anime on a given date. */
+    /** Clip lengths cut from a full opening-theme file, in milliseconds. */
+    public const CLIP_LENGTHS_MS = [1000, 2000, 4000];
+
+    /**
+     * Deterministic pick so every guest gets the same anime on a given date.
+     * Prefers anime with opening audio as soon as any exist.
+     */
     public function animeForDate(Carbon $date): Anime
     {
-        $pool = config('daily_drop.pool');
+        $pool = Anime::query()->where(config('daily_drop.pool'), true);
 
-        $ids = Anime::query()->where($pool, true)->orderBy('id')->pluck('id');
+        if ((clone $pool)->whereNotNull('theme_audio_url')->exists()) {
+            $pool->whereNotNull('theme_audio_url');
+        }
+
+        $ids = $pool->orderBy('id')->pluck('id');
 
         abort_if($ids->isEmpty(), 503, 'Daily Drop has no anime pool yet.');
 
@@ -41,78 +58,97 @@ class DailyDropService
 
     public function isFinished(DailyDropAttempt $attempt): bool
     {
-        return $attempt->solved || $attempt->guesses_used >= config('daily_drop.max_guesses');
+        return $attempt->solved || $attempt->guesses_used >= $this->maxGuesses($attempt->anime);
+    }
+
+    public function maxGuesses(Anime $anime): int
+    {
+        return count($this->clips($anime)) + count($this->clues($anime));
+    }
+
+    /** Public puzzle number: 1 on the launch date. */
+    public function puzzleNumber(CarbonInterface $date): int
+    {
+        $launch = Carbon::parse(config('daily_drop.launch_date'))->startOfDay();
+
+        return max(1, (int) $launch->diffInDays($date->copy()->startOfDay()) + 1);
     }
 
     /**
-     * Progressive clues, unlocked one per guess already used.
+     * Audio clips, shortest first. A full theme file is reused at each length;
+     * the app stops playback at duration_ms.
      *
-     * @return array<string, mixed>
+     * Theme files are served through a signed redirect for [$attempt]: their
+     * filenames contain the anime title.
+     *
+     * @return list<array{url: string, duration_ms: int}>
      */
-    public function clue(Anime $anime, int $guessesUsed): array
+    public function clips(Anime $anime, ?DailyDropAttempt $attempt = null): array
     {
-        $stages = $this->stages($anime);
-        $unlocked = min($guessesUsed, count($stages));
+        if (filled($anime->theme_audio_url)) {
+            $url = $attempt
+                ? URL::temporarySignedRoute('daily-drop.audio', now()->addDay(), ['attempt' => $attempt->id])
+                : '';
 
-        $clue = [];
-        for ($i = 0; $i < $unlocked; $i++) {
-            $clue = [...$clue, ...$stages[$i]];
+            return array_map(
+                fn (int $ms) => ['url' => $url, 'duration_ms' => $ms],
+                self::CLIP_LENGTHS_MS,
+            );
         }
 
-        return $clue;
+        $r2 = array_filter([
+            1000 => $this->r2Url($anime->r2_audio_1s),
+            2000 => $this->r2Url($anime->r2_audio_2s),
+            4000 => $this->r2Url($anime->r2_audio_4s),
+        ]);
+
+        return array_values(array_map(
+            fn (string $url, int $ms) => ['url' => $url, 'duration_ms' => $ms],
+            $r2,
+            array_keys($r2),
+        ));
     }
 
     /**
-     * R2 media clues. Every key is always present; locked or missing assets are null.
-     * Reads only our own database and config, never R2 itself.
+     * Hints revealed after the clips, weakest first. Missing data is skipped.
+     * With audio, only the three strongest hints are kept so a puzzle stays
+     * at six guesses.
      *
-     * @return array{audio_1s: ?string, audio_2s: ?string, audio_4s: ?string, frame_url: ?string, silhouette_url: ?string}
+     * @return list<array<string, mixed>>
      */
-    public function media(Anime $anime, int $guessesUsed): array
+    public function clues(Anime $anime): array
     {
-        $url = fn (string $clue, Closure $key): ?string => $guessesUsed >= config("daily_drop.media_unlocks.{$clue}")
-            ? $this->r2Url($key())
-            : null;
+        $format = collect([$anime->type, $anime->episodes ? "{$anime->episodes} eps" : null])->filter()->implode(' · ');
+        $aired = collect([$anime->season ? ucfirst($anime->season) : null, $anime->year])->filter()->implode(' ');
+        $score = $anime->score ? floor($anime->score * 2) / 2 : null;
+        $hero = $anime->characters()->orderByDesc('favorites')->orderBy('id')->value('name');
+        $frame = $this->r2Url($anime->r2_frame_url) ?? $anime->image_url;
 
-        return [
-            'audio_1s' => $url('audio_1s', fn () => $anime->r2_audio_1s),
-            'audio_2s' => $url('audio_2s', fn () => $anime->r2_audio_2s),
-            'audio_4s' => $url('audio_4s', fn () => $anime->r2_audio_4s),
-            'frame_url' => $url('frame_url', fn () => $anime->r2_frame_url),
-            'silhouette_url' => $url('silhouette_url', fn () => $this->silhouetteKey($anime)),
-        ];
+        $text = fn (string $label, string $value) => ['type' => 'metadata', 'label' => $label, 'value' => $value, 'image_url' => null, 'zoom' => null];
+
+        $clues = array_filter([
+            'format' => $format !== '' ? $text('Format', $format) : null,
+            'aired' => $aired !== '' ? $text('Aired', $aired) : null,
+            'score' => $score ? $text('Score', sprintf('%.1f – %.1f', $score, $score + 0.5)) : null,
+            'title' => $text('Title', $this->titlePattern($anime->title)),
+            'hero' => $hero ? $text('Main character', $hero) : null,
+            'frame' => $frame ? ['type' => 'zoomed_frame', 'label' => 'Zoomed cover', 'value' => null, 'image_url' => $frame, 'zoom' => 3.0] : null,
+        ]);
+
+        if ($this->clips($anime) !== []) {
+            unset($clues['aired'], $clues['score'], $clues['hero']);
+        }
+
+        return array_values($clues);
     }
 
-    public function guess(Anime $anime, string $guess): bool
+    public function guess(Anime $anime, ?string $guess): bool
     {
         $normalize = fn (?string $value) => preg_replace('/[^a-z0-9]/', '', mb_strtolower((string) $value));
 
         $guess = $normalize($guess);
 
         return $guess !== '' && in_array($guess, [$normalize($anime->title), $normalize($anime->title_english)], true);
-    }
-
-    /** @return list<array<string, mixed>> */
-    private function stages(Anime $anime): array
-    {
-        return [
-            ['type' => $anime->type],
-            ['episodes' => $anime->episodes, 'year' => $anime->year],
-            ['score_range' => $anime->score ? floor($anime->score * 2) / 2 : null],
-            ['title_pattern' => $this->titlePattern($anime->title)],
-            ['image_url' => $anime->image_url],
-        ];
-    }
-
-    /** The most favorited character of the anime that has a silhouette. */
-    private function silhouetteKey(Anime $anime): ?string
-    {
-        return $anime->characters()
-            ->whereNotNull('r2_silhouette_url')
-            ->orderByDesc('favorites')
-            ->orderBy('id')
-            ->first()
-            ?->r2_silhouette_url;
     }
 
     private function r2Url(?string $key): ?string

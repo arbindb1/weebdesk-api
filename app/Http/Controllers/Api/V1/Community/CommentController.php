@@ -63,6 +63,8 @@ class CommentController extends Controller
         return new CommentResource($comment->load([
             'user',
             'votes' => Comment::onlyVotesBy($request->user()),
+            'replies.user',
+            'replies.votes' => Comment::onlyVotesBy($request->user()),
         ]));
     }
 

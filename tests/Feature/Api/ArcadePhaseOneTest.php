@@ -17,9 +17,11 @@ it('serves a mal clash batch hiding the right-hand value', function () {
     $response = $this->getJson('/api/v1/arcade/mal-clash?stat=members&rounds=3', guest())
         ->assertOk()
         ->assertJsonCount(3, 'data')
-        ->assertJsonStructure(['data' => [['stat', 'left' => ['id', 'title', 'image_url', 'value'], 'right' => ['id', 'title', 'image_url']]]]);
+        ->assertJsonStructure(['data' => [['stat', 'left' => ['id', 'title', 'image_url', 'value'], 'right' => ['id', 'title', 'image_url', 'value']]]]);
 
-    expect($response->json('data.0.right'))->not->toHaveKey('value');
+    expect($response->json('data.0.right'))->toHaveKey('value')
+        ->and($response->json('data.*.right.value'))->each->toBeNull()
+        ->and($response->json('data.*.left.value'))->each->not->toBeNull();
 });
 
 it('validates mal clash params', function () {

@@ -18,7 +18,7 @@ Route::prefix('v1')->group(function () {
     });
 
     // Public arcade — identified by X-Guest-UUID, no auth.
-    Route::prefix('arcade')->middleware('guest.uuid')->group(function () {
+    Route::prefix('arcade')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
         Route::get('mal-clash', [MalClashController::class, 'batch']);
         Route::post('mal-clash/guess', [MalClashController::class, 'guess']);
 
@@ -33,8 +33,14 @@ Route::prefix('v1')->group(function () {
         Route::post('arena/next-round', [ArenaController::class, 'nextRound']);
     });
 
+    // Audio players can't send X-Guest-UUID; the signed URL is the credential.
+    // Redirects to the theme file so its title-bearing filename stays out of the JSON.
+    Route::get('arcade/daily-drop/audio/{attempt}', [DailyDropController::class, 'audio'])
+        ->middleware(['signed', 'throttle:arcade'])
+        ->name('daily-drop.audio');
+
     // Reddit-style tier list community. Reads are public; writes require Sanctum auth.
-    Route::prefix('tier-lists')->group(function () {
+    Route::prefix('tier-lists')->middleware('throttle:community')->group(function () {
         Route::get('/', [TierListController::class, 'index']);
         Route::get('anime-pool', [AnimePoolController::class, 'index']);
         Route::get('{tierList}', [TierListController::class, 'show']);
@@ -50,7 +56,7 @@ Route::prefix('v1')->group(function () {
         });
     });
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'throttle:community'])->group(function () {
         Route::put('comments/{comment}', [CommentController::class, 'update']);
         Route::delete('comments/{comment}', [CommentController::class, 'destroy']);
         Route::post('comments/{comment}/votes', [CommentController::class, 'vote']);

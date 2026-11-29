@@ -3,9 +3,13 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,6 +28,28 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Named limiters for the public API. Each request must pass every limit in its list.
+     */
+    protected function configureRateLimiting(): void
+    {
+        // Guests choose their own UUID, so an IP cap stops rotating UUIDs to dodge the limit.
+        // Reads the header itself: middleware priority may run throttle before guest.uuid.
+        RateLimiter::for('arcade', function (Request $request): array {
+            $uuid = $request->header('X-Guest-UUID');
+            $guest = is_string($uuid) && Str::isUuid($uuid) ? strtolower($uuid) : 'ip:'.$request->ip();
+
+            return [
+                Limit::perMinute(config('rate_limits.arcade.per_guest'))->by('arcade:guest:'.$guest),
+                Limit::perMinute(config('rate_limits.arcade.per_ip'))->by('arcade:ip:'.$request->ip()),
+            ];
+        });
+
+        RateLimiter::for('community', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.community.per_minute'))
+            ->by('community:'.($request->user('sanctum')?->getAuthIdentifier() ?? $request->ip())));
     }
 
     /**

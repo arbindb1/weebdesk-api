@@ -5,18 +5,21 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Wraps the result array from ArenaService::nextRound(). */
+/**
+ * Wraps the result array from ArenaService::bracket()/nextRound().
+ * Both keys are always present; the unused one is null.
+ */
 class ArenaRoundResource extends JsonResource
 {
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        if (isset($this->resource['champion'])) {
-            return ['champion' => new AnimeResource($this->resource['champion'])];
-        }
+        $champion = $this->resource['champion'] ?? null;
+        $pairs = $this->resource['pairs'] ?? null;
 
         return [
-            'pairs' => ArenaMatchupResource::collection($this->resource['pairs']),
+            'champion' => $champion ? new AnimeSummaryResource($champion) : null,
+            'pairs' => $pairs !== null ? ArenaMatchupResource::collection($pairs) : null,
         ];
     }
 }

@@ -6,25 +6,31 @@ use App\Services\DailyDropService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Wraps ['attempt' => DailyDropAttempt, 'clue' => array, 'finished' => bool, 'correct' => ?bool]. */
+/**
+ * Wraps ['attempt' => DailyDropAttempt, 'correct' => ?bool].
+ * Shape matches the app's DailyDropPuzzle / GuessResult parsers.
+ */
 class DailyDropResource extends JsonResource
 {
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        $drops = app(DailyDropService::class);
         $attempt = $this->resource['attempt'];
-        $finished = $this->resource['finished'];
+        $anime = $attempt->anime;
+        $finished = $drops->isFinished($attempt);
 
         return [
-            'date' => $attempt->drop_date->toDateString(),
+            'id' => $attempt->drop_date->toDateString(),
+            'number' => $drops->puzzleNumber($attempt->drop_date),
+            'clips' => $drops->clips($anime, $attempt),
+            'clues' => $drops->clues($anime),
+            'max_guesses' => $drops->maxGuesses($anime),
             'guesses_used' => $attempt->guesses_used,
-            'max_guesses' => config('daily_drop.max_guesses'),
             'solved' => $attempt->solved,
             'finished' => $finished,
             'correct' => $this->resource['correct'] ?? null,
-            'clue' => $this->resource['clue'],
-            'media' => app(DailyDropService::class)->media($attempt->anime, $attempt->guesses_used),
-            'anime' => $this->when($finished, fn () => new AnimeResource($attempt->anime)),
+            'answer' => $finished ? new AnimeResource($anime) : null,
         ];
     }
 }

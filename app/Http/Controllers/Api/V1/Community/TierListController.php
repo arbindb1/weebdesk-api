@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Community;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Community\StoreTierListRequest;
+use App\Http\Requests\Community\TierListIndexRequest;
 use App\Http\Requests\Community\UpdateTierListRequest;
 use App\Http\Requests\Community\VoteRequest;
 use App\Http\Resources\TierListResource;
@@ -23,16 +24,19 @@ class TierListController extends Controller
 {
     public function __construct(private VoteService $votes, private HotScoreService $hot) {}
 
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(TierListIndexRequest $request): AnonymousResourceCollection
     {
         $perPage = (int) config('tier_lists.per_page');
         $query = TierList::query()->with('user');
 
-        $tierLists = match ($request->query('sort', 'new')) {
+        $tierLists = match ($request->validated('sort') ?? 'new') {
             'top' => $query->orderByRaw('upvotes_count - downvotes_count desc')->paginate($perPage),
-            'hot' => $this->hotPage($query, $perPage, (int) $request->query('page', '1')),
+            'hot' => $this->hotPage($query, $perPage, $request),
             default => $query->orderByDesc('created_at')->paginate($perPage),
         };
+
+        // Pagination links must keep `sort`, or "next" silently falls back to "new".
+        $tierLists->withQueryString();
 
         // The route is public, so the viewer is only known through a Sanctum token.
         $this->prepare(new Collection($tierLists->items()), $request->user('sanctum'));
@@ -99,8 +103,10 @@ class TierListController extends Controller
      * @param  Builder<TierList>  $query
      * @return LengthAwarePaginator<int, TierList>
      */
-    private function hotPage(Builder $query, int $perPage, int $page): LengthAwarePaginator
+    private function hotPage(Builder $query, int $perPage, TierListIndexRequest $request): LengthAwarePaginator
     {
+        $page = (int) ($request->validated('page') ?? 1);
+
         $candidates = $query->orderByDesc('created_at')
             ->limit(config('tier_lists.hot_candidate_pool'))
             ->get();
@@ -109,6 +115,12 @@ class TierListController extends Controller
             ->sortByDesc(fn (TierList $t) => $this->hot->score($t->upvotes_count, $t->downvotes_count, $t->created_at))
             ->values();
 
-        return new LengthAwarePaginator($sorted->forPage($page, $perPage)->values(), $sorted->count(), $perPage, $page);
+        return new LengthAwarePaginator(
+            $sorted->forPage($page, $perPage)->values(),
+            $sorted->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url()],
+        );
     }
 }
