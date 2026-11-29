@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Arcade\ArenaController;
+use App\Http\Controllers\Api\V1\Arcade\BlindRankController;
+use App\Http\Controllers\Api\V1\Arcade\CharacterWordleController;
+use App\Http\Controllers\Api\V1\Arcade\ChronoDropController;
 use App\Http\Controllers\Api\V1\Arcade\DailyDropController;
 use App\Http\Controllers\Api\V1\Arcade\MalClashController;
+use App\Http\Controllers\Api\V1\Arcade\PosterSnipeController;
 use App\Http\Controllers\Api\V1\Arcade\RedFlagController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Community\AnimePoolController;
@@ -31,6 +35,15 @@ Route::prefix('v1')->group(function () {
         Route::get('arena/bracket', [ArenaController::class, 'bracket']);
         Route::post('arena/vote', [ArenaController::class, 'vote']);
         Route::post('arena/next-round', [ArenaController::class, 'nextRound']);
+
+        Route::get('blind-rank', [BlindRankController::class, 'index']);
+        Route::get('chrono-drop', [ChronoDropController::class, 'index']);
+
+        Route::get('poster-snipe', [PosterSnipeController::class, 'show']);
+        Route::post('poster-snipe/guess', [PosterSnipeController::class, 'guess']);
+
+        Route::get('character-wordle', [CharacterWordleController::class, 'show']);
+        Route::post('character-wordle/guess', [CharacterWordleController::class, 'guess']);
     });
 
     // Audio players can't send X-Guest-UUID; the signed URL is the credential.
