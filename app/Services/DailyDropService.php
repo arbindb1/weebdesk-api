@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Anime;
 use App\Models\DailyDropAttempt;
+use Closure;
 use Illuminate\Support\Carbon;
 
 class DailyDropService
@@ -61,6 +62,27 @@ class DailyDropService
         return $clue;
     }
 
+    /**
+     * R2 media clues. Every key is always present; locked or missing assets are null.
+     * Reads only our own database and config, never R2 itself.
+     *
+     * @return array{audio_1s: ?string, audio_2s: ?string, audio_4s: ?string, frame_url: ?string, silhouette_url: ?string}
+     */
+    public function media(Anime $anime, int $guessesUsed): array
+    {
+        $url = fn (string $clue, Closure $key): ?string => $guessesUsed >= config("daily_drop.media_unlocks.{$clue}")
+            ? $this->r2Url($key())
+            : null;
+
+        return [
+            'audio_1s' => $url('audio_1s', fn () => $anime->r2_audio_1s),
+            'audio_2s' => $url('audio_2s', fn () => $anime->r2_audio_2s),
+            'audio_4s' => $url('audio_4s', fn () => $anime->r2_audio_4s),
+            'frame_url' => $url('frame_url', fn () => $anime->r2_frame_url),
+            'silhouette_url' => $url('silhouette_url', fn () => $this->silhouetteKey($anime)),
+        ];
+    }
+
     public function guess(Anime $anime, string $guess): bool
     {
         $normalize = fn (?string $value) => preg_replace('/[^a-z0-9]/', '', mb_strtolower((string) $value));
@@ -80,6 +102,28 @@ class DailyDropService
             ['title_pattern' => $this->titlePattern($anime->title)],
             ['image_url' => $anime->image_url],
         ];
+    }
+
+    /** The most favorited character of the anime that has a silhouette. */
+    private function silhouetteKey(Anime $anime): ?string
+    {
+        return $anime->characters()
+            ->whereNotNull('r2_silhouette_url')
+            ->orderByDesc('favorites')
+            ->orderBy('id')
+            ->first()
+            ?->r2_silhouette_url;
+    }
+
+    private function r2Url(?string $key): ?string
+    {
+        $base = config('filesystems.disks.r2.url');
+
+        if (blank($base) || blank($key)) {
+            return null;
+        }
+
+        return rtrim($base, '/').'/'.ltrim($key, '/');
     }
 
     private function titlePattern(string $title): string
