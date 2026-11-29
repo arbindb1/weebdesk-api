@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Arcade\AniGridController;
 use App\Http\Controllers\Api\V1\Arcade\ArenaController;
 use App\Http\Controllers\Api\V1\Arcade\BlindRankController;
 use App\Http\Controllers\Api\V1\Arcade\CharacterWordleController;
@@ -44,6 +45,9 @@ Route::prefix('v1')->group(function () {
 
         Route::get('character-wordle', [CharacterWordleController::class, 'show']);
         Route::post('character-wordle/guess', [CharacterWordleController::class, 'guess']);
+
+        Route::get('anigrid', [AniGridController::class, 'show']);
+        Route::post('anigrid/guess', [AniGridController::class, 'guess']);
     });
 
     // Audio players can't send X-Guest-UUID; the signed URL is the credential.

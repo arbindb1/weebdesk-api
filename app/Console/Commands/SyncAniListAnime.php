@@ -51,6 +51,8 @@ class SyncAniListAnime extends Command
           favourites
           season
           seasonYear
+          genres
+          studios(isMain: true) { nodes { name } }
           rankings { rank type allTime }
           characters(sort: FAVOURITES_DESC, perPage: $chars) {
             edges {
@@ -163,6 +165,8 @@ class SyncAniListAnime extends Command
             'favorites' => $m['favourites'] ?? null,
             'season' => isset($m['season']) ? strtolower($m['season']) : null,
             'year' => $m['seasonYear'] ?? null,
+            'genres' => $this->strings($m['genres'] ?? null),
+            'studios' => $this->strings(array_column($m['studios']['nodes'] ?? [], 'name')),
         ]) + $flags);
 
         $this->counts['upserted']++;
@@ -248,6 +252,28 @@ class SyncAniListAnime extends Command
         $this->counts['failed']++;
 
         return null;
+    }
+
+    /**
+     * A clean string list, or null when missing or empty so it never blanks stored data.
+     *
+     * @return list<string>|null
+     */
+    private function strings(mixed $values): ?array
+    {
+        if (! is_array($values)) {
+            return null;
+        }
+
+        $strings = [];
+        foreach ($values as $value) {
+            $value = is_string($value) ? trim($value) : '';
+            if ($value !== '' && ! in_array($value, $strings, true)) {
+                $strings[] = $value;
+            }
+        }
+
+        return $strings === [] ? null : $strings;
     }
 
     /**

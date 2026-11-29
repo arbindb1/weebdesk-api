@@ -22,6 +22,8 @@ class Anime extends Model
             'score' => 'float',
             'is_seasonal' => 'boolean',
             'is_top' => 'boolean',
+            'genres' => 'array',
+            'studios' => 'array',
         ];
     }
 

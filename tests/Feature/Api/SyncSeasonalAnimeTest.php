@@ -196,3 +196,31 @@ it('respects the top limit', function () {
 
     expect(Anime::count())->toBe(2);
 });
+
+it('syncs genre and studio names without blanking them on a partial payload', function () {
+
+    Http::fake([
+        '*/seasons/*' => Http::response(['data' => [], 'pagination' => ['has_next_page' => false]]),
+        '*/top/anime*' => Http::sequence()
+            ->push(['data' => [jikanAnime(1, [
+                'genres' => [['mal_id' => 1, 'name' => 'Action'], ['mal_id' => 8, 'name' => 'Drama']],
+                'studios' => [['mal_id' => 4, 'name' => 'Bones']],
+            ])], 'pagination' => ['has_next_page' => false]])
+            ->push(['data' => [jikanAnime(1, ['genres' => [], 'studios' => null])], 'pagination' => ['has_next_page' => false]])
+            ->push(['data' => [jikanAnime(1)], 'pagination' => ['has_next_page' => false]]),
+    ]);
+
+    $this->artisan('anime:sync', ['--delay' => 0, '--top' => 1, '--characters' => 0])->assertSuccessful();
+
+    expect(Anime::where('mal_id', 1)->first())
+        ->genres->toBe(['Action', 'Drama'])
+        ->studios->toBe(['Bones']);
+
+    // Empty list, null, then absent keys: stored names survive all three.
+    $this->artisan('anime:sync', ['--delay' => 0, '--top' => 1, '--characters' => 0])->assertSuccessful();
+    $this->artisan('anime:sync', ['--delay' => 0, '--top' => 1, '--characters' => 0])->assertSuccessful();
+
+    expect(Anime::where('mal_id', 1)->first())
+        ->genres->toBe(['Action', 'Drama'])
+        ->studios->toBe(['Bones']);
+});

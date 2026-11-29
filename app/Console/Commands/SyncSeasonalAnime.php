@@ -143,6 +143,8 @@ class SyncSeasonalAnime extends Command
             'favorites' => $item['favorites'] ?? null,
             'season' => $item['season'] ?? null,
             'year' => $item['year'] ?? null,
+            'genres' => $this->names($item['genres'] ?? null),
+            'studios' => $this->names($item['studios'] ?? null),
         ]) + $extra);
 
         $this->counts['upserted']++;
@@ -193,6 +195,29 @@ class SyncSeasonalAnime extends Command
             $character->save();
             $this->counts['upserted']++;
         }
+    }
+
+    /**
+     * Names from a Jikan entity list ([{mal_id, name, ...}]). Null when missing or
+     * empty, so a partial payload never blanks a stored list.
+     *
+     * @return list<string>|null
+     */
+    private function names(mixed $entities): ?array
+    {
+        if (! is_array($entities)) {
+            return null;
+        }
+
+        $names = [];
+        foreach ($entities as $entity) {
+            $name = is_array($entity) && is_string($entity['name'] ?? null) ? trim($entity['name']) : '';
+            if ($name !== '' && ! in_array($name, $names, true)) {
+                $names[] = $name;
+            }
+        }
+
+        return $names === [] ? null : $names;
     }
 
     /**
