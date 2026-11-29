@@ -84,7 +84,10 @@ class SyncSeasonalAnime extends Command
         return $ids;
     }
 
-    /** @param  array<string, mixed>  $extra */
+    /**
+     * @param  array<string, mixed>  $item
+     * @param  array<string, mixed>  $extra
+     */
     private function upsertAnime(array $item, array $extra): Anime
     {
         return Anime::updateOrCreate(['mal_id' => $item['mal_id']], [
@@ -140,7 +143,10 @@ class SyncSeasonalAnime extends Command
         }
     }
 
-    /** @return array<string, mixed>|null */
+    /**
+     * @param  array<string, int>  $query
+     * @return array{data?: array<array-key, mixed>, pagination?: array{has_next_page?: bool}}|null
+     */
     private function get(string $path, array $query = []): ?array
     {
         $delay = (int) $this->option('delay');

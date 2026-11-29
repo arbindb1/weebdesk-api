@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /*
@@ -47,4 +48,10 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/** Header set for guest-identified arcade requests. */
+function guest(): array
+{
+    return ['X-Guest-UUID' => (string) Str::uuid()];
 }

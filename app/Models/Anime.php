@@ -25,6 +25,7 @@ class Anime extends Model
         ];
     }
 
+    /** @return HasMany<Character, $this> */
     public function characters(): HasMany
     {
         return $this->hasMany(Character::class);

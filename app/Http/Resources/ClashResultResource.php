@@ -8,6 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /** Wraps the result array from MalClashService::check(). */
 class ClashResultResource extends JsonResource
 {
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         $stat = $this->resource['stat'];

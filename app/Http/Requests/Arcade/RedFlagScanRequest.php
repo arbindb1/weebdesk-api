@@ -11,6 +11,7 @@ class RedFlagScanRequest extends FormRequest
         return true;
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $size = (int) config('redflags.characters_per_scan');

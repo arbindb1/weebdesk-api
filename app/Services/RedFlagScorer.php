@@ -68,7 +68,7 @@ class RedFlagScorer
         return [
             'total' => $total,
             'average' => $results->isEmpty() ? 0.0 : round($total / $results->count(), 1),
-            'results' => $results->all(),
+            'results' => array_values($results->all()),
         ];
     }
 

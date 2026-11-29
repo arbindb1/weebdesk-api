@@ -31,8 +31,8 @@ class MalClashController extends Controller
 
         return new ClashResultResource($this->clash->check(
             $data['stat'],
-            Anime::findOrFail($data['left_id']),
-            Anime::findOrFail($data['right_id']),
+            Anime::findOrFail($request->integer('left_id')),
+            Anime::findOrFail($request->integer('right_id')),
             $data['guess'],
         ));
     }

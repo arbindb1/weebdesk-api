@@ -3,14 +3,8 @@
 use App\Models\Anime;
 use App\Models\Character;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
-
-function guest(): array
-{
-    return ['X-Guest-UUID' => (string) Str::uuid()];
-}
 
 it('rejects arcade requests without a valid guest uuid', function () {
     $this->getJson('/api/v1/arcade/mal-clash')->assertStatus(400);

@@ -14,6 +14,7 @@ it('registers a user and returns a token', function () {
     ])
         ->assertCreated()
         ->assertJsonStructure(['user' => ['id', 'name', 'email'], 'token'])
+        ->assertJsonPath('user.email', 'light@example.com')
         ->assertJsonMissingPath('user.password');
 
     expect(User::where('email', 'light@example.com')->exists())->toBeTrue();
@@ -32,7 +33,8 @@ it('logs in with valid credentials', function () {
 
     $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'secret-pass-1'])
         ->assertOk()
-        ->assertJsonStructure(['user' => ['id'], 'token']);
+        ->assertJsonStructure(['user' => ['id', 'name'], 'token'])
+        ->assertJsonPath('user.email', $user->email);
 });
 
 it('rejects invalid credentials', function () {
