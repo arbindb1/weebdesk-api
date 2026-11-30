@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /** Per-guest progress for the daily arcade games (Poster Snipe, Character Wordle). */
+    /** Per-guest progress for the daily arcade games (Poster Snipe, Character Wordle, Emoji Plot). */
     public function up(): void
     {
         Schema::create('arcade_attempts', function (Blueprint $table) {
@@ -14,7 +14,7 @@ return new class extends Migration
             $table->string('game', 30);
             $table->string('guest_uuid');
             $table->date('drop_date');
-            // anime.id or characters.id, depending on `game`.
+            // anime.id, characters.id or emoji_plot_puzzles.id, depending on `game`.
             $table->unsignedBigInteger('target_id');
             $table->unsignedTinyInteger('attempts_used')->default(0);
             $table->boolean('solved')->default(false);

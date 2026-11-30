@@ -5,7 +5,9 @@ use App\Http\Controllers\Api\V1\Arcade\ArenaController;
 use App\Http\Controllers\Api\V1\Arcade\BlindRankController;
 use App\Http\Controllers\Api\V1\Arcade\CharacterWordleController;
 use App\Http\Controllers\Api\V1\Arcade\ChronoDropController;
+use App\Http\Controllers\Api\V1\Arcade\ConnectionsController;
 use App\Http\Controllers\Api\V1\Arcade\DailyDropController;
+use App\Http\Controllers\Api\V1\Arcade\EmojiPlotController;
 use App\Http\Controllers\Api\V1\Arcade\MalClashController;
 use App\Http\Controllers\Api\V1\Arcade\PosterSnipeController;
 use App\Http\Controllers\Api\V1\Arcade\RedFlagController;
@@ -48,6 +50,12 @@ Route::prefix('v1')->group(function () {
 
         Route::get('anigrid', [AniGridController::class, 'show']);
         Route::post('anigrid/guess', [AniGridController::class, 'guess']);
+
+        Route::get('connections', [ConnectionsController::class, 'show']);
+        Route::post('connections/guess', [ConnectionsController::class, 'guess']);
+
+        Route::get('emoji-plot', [EmojiPlotController::class, 'show']);
+        Route::post('emoji-plot/guess', [EmojiPlotController::class, 'guess']);
     });
 
     // Audio players can't send X-Guest-UUID; the signed URL is the credential.
