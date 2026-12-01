@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Arcade;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Arcade\KeepBenchCutVoteRequest;
+use App\Http\Resources\KbcResultResource;
+use App\Http\Resources\KbcTrioResource;
+use App\Models\Character;
+use App\Models\KbcTrio;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+
+class KeepBenchCutController extends Controller
+{
+    private const BATCH = 10;
+
+    public function index(): AnonymousResourceCollection
+    {
+        $trios = KbcTrio::query()->inRandomOrder()->limit(self::BATCH)->get(['id', 'title', 'character_ids']);
+
+        $characters = Character::query()
+            ->whereKey($trios->pluck('character_ids')->flatten()->all())
+            ->get(['id', 'name', 'image_url'])
+            ->keyBy('id');
+
+        $hydrated = [];
+        foreach ($trios as $trio) {
+            $members = array_values(array_filter(array_map(
+                fn (int $id): ?Character => $characters->get($id),
+                $trio->character_ids,
+            )));
+
+            // A trio that lost a character can't be played.
+            if (count($members) === 3) {
+                $hydrated[] = ['id' => $trio->id, 'title' => $trio->title, 'characters' => $members];
+            }
+        }
+
+        return KbcTrioResource::collection($hydrated);
+    }
+
+    public function vote(KeepBenchCutVoteRequest $request): KbcResultResource
+    {
+        $trio = KbcTrio::query()->findOrFail($request->integer('trio_id'));
+
+        return new KbcResultResource($trio->recordVote([
+            'keep' => $request->integer('keep_id'),
+            'bench' => $request->integer('bench_id'),
+            'cut' => $request->integer('cut_id'),
+        ]));
+    }
+}

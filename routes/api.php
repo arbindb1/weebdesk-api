@@ -8,9 +8,11 @@ use App\Http\Controllers\Api\V1\Arcade\ChronoDropController;
 use App\Http\Controllers\Api\V1\Arcade\ConnectionsController;
 use App\Http\Controllers\Api\V1\Arcade\DailyDropController;
 use App\Http\Controllers\Api\V1\Arcade\EmojiPlotController;
+use App\Http\Controllers\Api\V1\Arcade\KeepBenchCutController;
 use App\Http\Controllers\Api\V1\Arcade\MalClashController;
 use App\Http\Controllers\Api\V1\Arcade\PosterSnipeController;
 use App\Http\Controllers\Api\V1\Arcade\RedFlagController;
+use App\Http\Controllers\Api\V1\Arcade\WouldYouRatherController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Community\AnimePoolController;
 use App\Http\Controllers\Api\V1\Community\CommentController;
@@ -56,6 +58,12 @@ Route::prefix('v1')->group(function () {
 
         Route::get('emoji-plot', [EmojiPlotController::class, 'show']);
         Route::post('emoji-plot/guess', [EmojiPlotController::class, 'guess']);
+
+        Route::get('keep-bench-cut', [KeepBenchCutController::class, 'index']);
+        Route::post('keep-bench-cut/vote', [KeepBenchCutController::class, 'vote']);
+
+        Route::get('would-you-rather', [WouldYouRatherController::class, 'index']);
+        Route::post('would-you-rather/vote', [WouldYouRatherController::class, 'vote']);
     });
 
     // Audio players can't send X-Guest-UUID; the signed URL is the credential.
