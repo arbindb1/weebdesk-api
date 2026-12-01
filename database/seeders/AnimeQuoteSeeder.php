@@ -55,6 +55,14 @@ class AnimeQuoteSeeder extends Seeder
             [9756, 'Mahou Shoujo Madoka★Magica', 'Kyubey', 'Make a contract with me, and become a magical girl!'],
             [22319, 'Tokyo Ghoul', 'Yamori', "What's 1000 minus 7?"],
             [918, 'Gintama', 'Gintoki Sakata', 'If you have time to fantasize about a beautiful ending, then live beautifully until the end.'],
+            [14719, 'JoJo no Kimyou na Bouken (TV)', 'Joutarou Kuujou', 'Yare yare daze.'],
+            [16498, 'Shingeki no Kyojin', 'Erwin Smith', 'Dedicate your hearts!'],
+            [38000, 'Kimetsu no Yaiba', 'Kyoujurou Rengoku', 'Set your heart ablaze.'],
+            [40748, 'Jujutsu Kaisen', 'Satoru Gojou', 'Throughout Heaven and Earth, I alone am the honored one.'],
+            [21, 'One Piece', 'Roronoa Zoro', 'Nothing happened.'],
+            [20, 'Naruto', 'Naruto Uzumaki', 'Believe it!'],
+            [813, 'Dragon Ball Z', 'Gokuu Son', 'Kamehameha!'],
+            [31964, 'Boku no Hero Academia', 'Izuku Midoriya', 'Plus Ultra!'],
         ];
     }
 }

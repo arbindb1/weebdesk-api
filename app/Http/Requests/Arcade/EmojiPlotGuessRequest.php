@@ -15,7 +15,9 @@ class EmojiPlotGuessRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Emoji Plot has no skip.
             'guess' => ['required', 'string', 'max:255'],
+            'round' => ['sometimes', 'integer', 'min:0', 'max:200'],
         ];
     }
 }

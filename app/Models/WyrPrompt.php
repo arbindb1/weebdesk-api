@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $option_b
  * @property int $votes_a
  * @property int $votes_b
+ * @property ?string $image_a_url
+ * @property ?string $image_b_url
  */
 class WyrPrompt extends Model
 {

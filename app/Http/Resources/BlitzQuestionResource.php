@@ -13,6 +13,9 @@ class BlitzQuestionResource extends JsonResource
         return [
             'type' => $this->resource['type'],
             'prompt_text' => $this->resource['prompt_text'],
+            'quote' => $this->resource['prompt_text'],
+            'speaker' => $this->resource['speaker'],
+            'image_url' => $this->resource['image_url'],
             'audio_url' => $this->resource['audio_url'],
             'choices' => $this->resource['choices'],
             'correct_index' => $this->resource['correct_index'],

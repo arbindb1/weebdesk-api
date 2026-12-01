@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Arcade\KeepBenchCutController;
 use App\Http\Controllers\Api\V1\Arcade\MalClashController;
 use App\Http\Controllers\Api\V1\Arcade\PosterSnipeController;
 use App\Http\Controllers\Api\V1\Arcade\RedFlagController;
+use App\Http\Controllers\Api\V1\Arcade\SquadAuctionController;
 use App\Http\Controllers\Api\V1\Arcade\WouldYouRatherController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Community\AnimePoolController;
@@ -66,6 +67,13 @@ Route::prefix('v1')->group(function () {
 
         Route::get('would-you-rather', [WouldYouRatherController::class, 'index']);
         Route::post('would-you-rather/vote', [WouldYouRatherController::class, 'vote']);
+
+        Route::prefix('squad-auction/rooms')->group(function () {
+            Route::post('/', [SquadAuctionController::class, 'store']);
+            Route::get('{code}', [SquadAuctionController::class, 'show']);
+            Route::post('{code}/join', [SquadAuctionController::class, 'join']);
+            Route::post('{code}/bid', [SquadAuctionController::class, 'bid']);
+        });
     });
 
     // Audio players can't send X-Guest-UUID; the signed URL is the credential.

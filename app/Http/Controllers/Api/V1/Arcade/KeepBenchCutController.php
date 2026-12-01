@@ -20,7 +20,8 @@ class KeepBenchCutController extends Controller
 
         $characters = Character::query()
             ->whereKey($trios->pluck('character_ids')->flatten()->all())
-            ->get(['id', 'name', 'image_url'])
+            ->with('anime:id,title')
+            ->get(['id', 'anime_id', 'name', 'image_url'])
             ->keyBy('id');
 
         $hydrated = [];

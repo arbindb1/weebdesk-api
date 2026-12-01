@@ -62,7 +62,7 @@ test('keep bench cut lists hydrated trios without vote counts', function () {
 
     foreach ($rows as $row) {
         expect(array_keys($row))->toBe(['id', 'title', 'characters'])
-            ->and(array_keys($row['characters'][0]))->toBe(['id', 'name', 'image_url'])
+            ->and(array_keys($row['characters'][0]))->toBe(['id', 'name', 'anime', 'image_url'])
             ->and(array_column($row['characters'], 'id'))->toBe(KbcTrio::findOrFail($row['id'])->character_ids);
     }
 });
@@ -129,7 +129,7 @@ test('would you rather returns twenty dilemmas without vote counts', function ()
 
     $rows = $this->getJson(WYR, $this->guestHeaders)->assertOk()->assertJsonCount(20, 'data')->json('data');
 
-    expect(array_keys($rows[0]))->toBe(['id', 'option_a', 'option_b'])
+    expect(array_keys($rows[0]))->toBe(['id', 'option_a', 'option_b', 'percent_a', 'image_a_url', 'image_b_url'])
         ->and(array_unique(array_column($rows, 'id')))->toHaveCount(20);
 });
 

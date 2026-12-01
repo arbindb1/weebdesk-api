@@ -112,7 +112,7 @@ it('poster-snipe hides the answer until finished', function () {
 
     $response = $this->getJson('/api/v1/arcade/poster-snipe', guest())
         ->assertOk()
-        ->assertExactJsonStructure(['data' => ['image_url', 'attempts_used', 'solved', 'anime']])
+        ->assertExactJsonStructure(['data' => ['id', 'number', 'finished', 'correct', 'image_url', 'attempts_used', 'solved', 'answer', 'anime']])
         ->assertJsonPath('data.attempts_used', 0)
         ->assertJsonPath('data.solved', false)
         ->assertJsonPath('data.anime', null);
@@ -136,7 +136,7 @@ it('poster-snipe reveals the anime on a correct guess and then locks', function 
 
     $this->postJson('/api/v1/arcade/poster-snipe/guess', ['guess' => 'attack on titan!'], $headers)
         ->assertOk()
-        ->assertExactJsonStructure(['data' => ['image_url', 'attempts_used', 'solved', 'anime' => SNIPE_ANIME]])
+        ->assertExactJsonStructure(['data' => ['id', 'number', 'finished', 'correct', 'image_url', 'attempts_used', 'solved', 'answer' => SNIPE_ANIME, 'anime' => SNIPE_ANIME]])
         ->assertJsonPath('data.attempts_used', 1)
         ->assertJsonPath('data.solved', true);
 
@@ -255,4 +255,17 @@ it('character-wordle rejects an unknown character without using a guess', functi
         ->assertJsonValidationErrors('character_id');
 
     $this->getJson('/api/v1/arcade/character-wordle', $headers)->assertJsonPath('data.attempts_used', 0);
+});
+
+it('poster-snipe practice rounds are separate from the daily attempt', function () {
+    Anime::factory()->count(3)->create(['is_top' => true]);
+    $headers = guest();
+
+    $this->postJson('/api/v1/arcade/poster-snipe/guess', ['guess' => '', 'round' => 1], $headers)
+        ->assertOk()
+        ->assertJsonPath('data.correct', false)
+        ->assertJsonPath('data.attempts_used', 1);
+
+    $this->getJson('/api/v1/arcade/poster-snipe', $headers)->assertJsonPath('data.attempts_used', 0);
+    $this->getJson('/api/v1/arcade/poster-snipe?round=1', $headers)->assertJsonPath('data.attempts_used', 1);
 });

@@ -43,6 +43,8 @@ class BlitzService
                 'type' => 'quote',
                 'prompt_text' => (string) $quote->quote,
                 'audio_url' => null,
+                'speaker' => (string) $quote->speaker,
+                'image_url' => $quote->image_url,
             ]);
 
         return $audio->concat($quotes)
@@ -59,6 +61,8 @@ class BlitzService
 
                 return [
                     'type' => $prompt['type'],
+                    'speaker' => $prompt['speaker'] ?? null,
+                    'image_url' => $prompt['image_url'] ?? null,
                     'prompt_text' => $prompt['prompt_text'],
                     'audio_url' => $prompt['audio_url'],
                     'choices' => array_values($choices->all()),

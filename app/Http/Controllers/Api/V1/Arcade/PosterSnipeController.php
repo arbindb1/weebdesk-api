@@ -14,14 +14,21 @@ class PosterSnipeController extends Controller
 
     public function show(Request $request): PosterSnipeResource
     {
-        return new PosterSnipeResource($this->snipe->show($request->attributes->get('guest_uuid')));
+        return new PosterSnipeResource($this->snipe->show($request->attributes->get('guest_uuid'), $this->round($request)));
     }
 
     public function guess(PosterSnipeGuessRequest $request): PosterSnipeResource
     {
         return new PosterSnipeResource($this->snipe->guess(
             $request->attributes->get('guest_uuid'),
-            $request->validated('guess'),
+            (string) $request->validated('guess'),
+            $this->round($request),
         ));
+    }
+
+    /** 0 is the daily puzzle; higher numbers are practice rounds. */
+    private function round(Request $request): int
+    {
+        return max(0, min(200, $request->integer('round')));
     }
 }

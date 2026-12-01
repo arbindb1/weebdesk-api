@@ -27,7 +27,7 @@ afterEach(fn () => Http::assertNothingSent());
 
 const CONNECTIONS_KEYS = ['drop_date', 'status', 'items', 'mistakes_left', 'solved', 'finished', 'solved_groups', 'groups'];
 const CONNECTIONS_GROUP = ['title', 'difficulty', 'items'];
-const EMOJI_KEYS = ['drop_date', 'emojis', 'attempts_used', 'max_attempts', 'solved', 'finished', 'anime'];
+const EMOJI_KEYS = ['id', 'number', 'slots', 'correct', 'answer', 'drop_date', 'emojis', 'attempts_used', 'max_attempts', 'solved', 'finished', 'anime'];
 
 /** @return list<list<string>> today's four item sets, in stored order */
 function todaysGroups(): array

@@ -11,7 +11,14 @@ class EmojiPlotResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        $anime = $this->resource['anime'];
+
         return [
+            'id' => $this->resource['id'],
+            'number' => $this->resource['number'],
+            'slots' => $this->resource['slots'],
+            'correct' => $this->resource['correct'] ?? null,
+            'answer' => $anime ? ['title' => $anime->title, 'poster_url' => $anime->image_url] : null,
             'drop_date' => $this->resource['drop_date'],
             'emojis' => $this->resource['emojis'],
             'attempts_used' => $this->resource['attempts_used'],

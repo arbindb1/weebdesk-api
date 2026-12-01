@@ -18,6 +18,7 @@ class KbcTrioResource extends JsonResource
             'characters' => array_map(fn (Character $character): array => [
                 'id' => $character->id,
                 'name' => $character->name,
+                'anime' => (string) $character->anime?->title,
                 'image_url' => $character->image_url,
             ], $this->resource['characters']),
         ];

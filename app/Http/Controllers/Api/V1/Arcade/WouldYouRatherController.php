@@ -16,7 +16,7 @@ class WouldYouRatherController extends Controller
     public function index(): AnonymousResourceCollection
     {
         return WyrPromptResource::collection(
-            WyrPrompt::query()->inRandomOrder()->limit(self::BATCH)->get(['id', 'option_a', 'option_b']),
+            WyrPrompt::query()->inRandomOrder()->limit(self::BATCH)->get(),
         );
     }
 

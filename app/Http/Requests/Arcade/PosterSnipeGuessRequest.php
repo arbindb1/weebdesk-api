@@ -15,7 +15,9 @@ class PosterSnipeGuessRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'guess' => ['required', 'string', 'max:255'],
+            // Empty is a skip: always a wrong guess.
+            'guess' => ['present', 'nullable', 'string', 'max:255'],
+            'round' => ['sometimes', 'integer', 'min:0', 'max:200'],
         ];
     }
 }

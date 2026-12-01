@@ -30,12 +30,12 @@ function withClips(int $count): void
         ->each(fn (Anime $anime) => $anime->update(['r2_audio_4s' => "audio/{$anime->id}_4s.mp3"]));
 }
 
-test('the seeder adds 30 quotes, is repeatable and keeps synced rows', function () {
+test('the seeder adds 38 quotes, is repeatable and keeps synced rows', function () {
     Anime::query()->where('mal_id', 1)->update(['title' => 'Synced Title']);
 
     $this->seed(AnimeQuoteSeeder::class);
 
-    expect(AnimeQuote::count())->toBe(30)
+    expect(AnimeQuote::count())->toBe(38)
         ->and(Anime::count())->toBe(30)
         ->and(Anime::query()->where('mal_id', 1)->value('title'))->toBe('Synced Title');
 });
@@ -60,7 +60,7 @@ test('every question has four distinct titles with the right answer indexed', fu
     foreach ($questions as $question) {
         $answer = AnimeQuote::query()->where('quote', $question['prompt_text'])->firstOrFail()->anime->title;
 
-        expect(array_keys($question))->toBe(['type', 'prompt_text', 'audio_url', 'choices', 'correct_index'])
+        expect(array_keys($question))->toBe(['type', 'prompt_text', 'quote', 'speaker', 'image_url', 'audio_url', 'choices', 'correct_index'])
             ->and($question['type'])->toBe('quote')
             ->and($question['audio_url'])->toBeNull()
             ->and($question['choices'])->toHaveCount(4)
