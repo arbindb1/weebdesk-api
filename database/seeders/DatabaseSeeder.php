@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([CuratedPuzzlesSeeder::class, SocialArcadeSeeder::class]);
+        $this->call([CuratedPuzzlesSeeder::class, SocialArcadeSeeder::class, AnimeQuoteSeeder::class]);
 
         // User::factory(10)->create();
 

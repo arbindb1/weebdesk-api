@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Arcade\AniGridController;
 use App\Http\Controllers\Api\V1\Arcade\ArenaController;
 use App\Http\Controllers\Api\V1\Arcade\BlindRankController;
+use App\Http\Controllers\Api\V1\Arcade\BlitzController;
 use App\Http\Controllers\Api\V1\Arcade\CharacterWordleController;
 use App\Http\Controllers\Api\V1\Arcade\ChronoDropController;
 use App\Http\Controllers\Api\V1\Arcade\ConnectionsController;
@@ -42,6 +43,7 @@ Route::prefix('v1')->group(function () {
         Route::post('arena/next-round', [ArenaController::class, 'nextRound']);
 
         Route::get('blind-rank', [BlindRankController::class, 'index']);
+        Route::get('blitz', [BlitzController::class, 'index']);
         Route::get('chrono-drop', [ChronoDropController::class, 'index']);
 
         Route::get('poster-snipe', [PosterSnipeController::class, 'show']);
