@@ -49,6 +49,8 @@ Route::prefix('v1')->group(function () {
 
         Route::get('poster-snipe', [PosterSnipeController::class, 'show']);
         Route::post('poster-snipe/guess', [PosterSnipeController::class, 'guess']);
+        Route::post('poster-snipe/skip', [PosterSnipeController::class, 'skip']);
+        Route::get('poster-snipe/catalog', [PosterSnipeController::class, 'catalog']);
 
         Route::get('character-wordle', [CharacterWordleController::class, 'show']);
         Route::post('character-wordle/guess', [CharacterWordleController::class, 'guess']);

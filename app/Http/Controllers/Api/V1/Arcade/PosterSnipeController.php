@@ -4,13 +4,30 @@ namespace App\Http\Controllers\Api\V1\Arcade;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Arcade\PosterSnipeGuessRequest;
+use App\Http\Requests\Arcade\PosterSnipeSkipRequest;
+use App\Http\Resources\PosterSnipeCatalogResource;
 use App\Http\Resources\PosterSnipeResource;
+use App\Services\PosterSnipeCatalogService;
 use App\Services\PosterSnipeService;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class PosterSnipeController extends Controller
 {
     public function __construct(private PosterSnipeService $snipe) {}
+
+    public function catalog(PosterSnipeCatalogService $catalog): AnonymousResourceCollection
+    {
+        return PosterSnipeCatalogResource::collection($catalog->all());
+    }
+
+    public function skip(PosterSnipeSkipRequest $request): PosterSnipeResource
+    {
+        return new PosterSnipeResource($this->snipe->skip(
+            $request->attributes->get('guest_uuid'),
+            $this->round($request),
+        ));
+    }
 
     public function show(Request $request): PosterSnipeResource
     {

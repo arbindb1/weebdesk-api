@@ -32,6 +32,8 @@ class PosterSnipeHintService
 
     private const DEFAULT_VIBE = 'A story that is hard to put into words.';
 
+    public function __construct(private PosterSnipeCatalogService $catalog) {}
+
     /** @return list<string> the first min($attemptsUsed, 5) hints */
     public function unlocked(Anime $anime, int $attemptsUsed): array
     {
@@ -77,7 +79,6 @@ class PosterSnipeHintService
         return implode(' · ', [
             $anime->studios[0] ?? 'Unknown studio',
             $anime->episodes ? "{$anime->episodes} eps" : 'Unknown episode count',
-            $anime->type ?: 'Unknown type',
         ]);
     }
 
@@ -109,7 +110,16 @@ class PosterSnipeHintService
     private function giveaway(Anime $anime): string
     {
         $title = Str::squish($anime->title_english ?: $anime->title);
-        $masked = preg_replace('/(?<!^)[\p{L}\p{N}]/u', '_', $title) ?? '';
+        // A one-character title would be given away whole by its first letter.
+        $keep = preg_match_all('/[\p{L}\p{N}]/u', $title) > 1 ? 1 : 0;
+        $seen = 0;
+        $masked = preg_replace_callback(
+            '/[\p{L}\p{N}]/u',
+            function (array $match) use (&$seen, $keep): string {
+                return $seen++ < $keep ? $match[0] : '_';
+            },
+            $title,
+        ) ?? '';
 
         $lengths = [];
         foreach (explode(' ', $title) as $word) {
@@ -124,13 +134,14 @@ class PosterSnipeHintService
         return "{$masked} (".implode(', ', $lengths)." {$unit})";
     }
 
-    /** Blanks either full title, and any title word of 4+ characters. */
+    /** Blanks either full title, its abbreviations, and any title word of 4+ characters. */
     private function maskTitle(Anime $anime, string $text): string
     {
         $patterns = [];
+        $whole = fn (string $name): string => '/(?<![\p{L}\p{N}])'.preg_quote($name, '/').'(?![\p{L}\p{N}])/iu';
 
         foreach (array_filter([$anime->title, $anime->title_english]) as $title) {
-            $patterns[] = '/(?<![\p{L}\p{N}])'.preg_quote($title, '/').'(?![\p{L}\p{N}])/iu';
+            $patterns[] = $whole($title);
 
             foreach (preg_split('/[^\p{L}\p{N}]+/u', $title) ?: [] as $word) {
                 if (mb_strlen($word) >= 4) {
@@ -138,6 +149,8 @@ class PosterSnipeHintService
                 }
             }
         }
+
+        $patterns = [...$patterns, ...array_map($whole, $this->catalog->abbreviations($anime))];
 
         return preg_replace($patterns, '_____', $text) ?? self::DEFAULT_VIBE;
     }

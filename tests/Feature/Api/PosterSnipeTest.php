@@ -35,6 +35,8 @@ it('poster-snipe requires a guest uuid', function (string $method, string $uri) 
 })->with([
     ['GET', '/api/v1/arcade/poster-snipe'],
     ['POST', '/api/v1/arcade/poster-snipe/guess'],
+    ['POST', '/api/v1/arcade/poster-snipe/skip'],
+    ['GET', '/api/v1/arcade/poster-snipe/catalog'],
 ]);
 
 it('poster-snipe hides the answer until finished', function () {
@@ -110,7 +112,7 @@ it('poster-snipe unlocks one hint per wrong guess, up to five, without leaking t
     $tiers = [
         'Humanity hides behind walls from every _____.',
         '2013 · Action, Drama',
-        'Wit Studio · 25 eps · TV',
+        'Wit Studio · 25 eps',
         'Top character: Mikasa Ackerman',
         'A_____ __ _____ (6, 2, 5 letters)',
     ];
@@ -144,7 +146,7 @@ it('poster-snipe hints fall back cleanly when data is missing', function () {
         ->assertJsonPath('data.unlocked_hints', [
             'A story that is hard to put into words.',
             'Unknown year · Unknown genres',
-            'Unknown studio · Unknown episode count · Unknown type',
+            'Unknown studio · Unknown episode count',
             'Unrated on MAL · Unknown season',
             'S_______ __ ______ (8, 2, 6 letters)',
         ]);
@@ -173,6 +175,87 @@ it('poster-snipe requires a guess', function () {
 
 it('poster-snipe returns 503 without a pool', function () {
     $this->getJson('/api/v1/arcade/poster-snipe', guest())->assertStatus(503);
+});
+
+it('poster-snipe skip advances one attempt and one hint until the puzzle locks', function () {
+    snipeTarget()->update(['abstract_hint' => 'Fans call it AoT.']);
+    $headers = guest();
+
+    foreach (range(1, 6) as $n) {
+        $response = $this->postJson('/api/v1/arcade/poster-snipe/skip', [], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.correct', false)
+            ->assertJsonPath('data.attempts_used', $n)
+            ->assertJsonPath('data.finished', $n === 6)
+            ->assertJsonPath('data.unlocked_hints.0', 'Fans call it _____.')
+            ->assertJsonCount(min($n, 5), 'data.unlocked_hints')
+            ->assertJsonPath('data.anime.title', $n === 6 ? 'Shingeki no Kyojin' : null);
+
+        if ($n < 6) {
+            $response->assertJsonPath('data.answer', null);
+            expect($response->getContent())->not->toContain('Kyojin')->not->toContain('Titan')->not->toContain('AoT');
+        }
+    }
+
+    $this->postJson('/api/v1/arcade/poster-snipe/skip', [], $headers)->assertUnprocessable();
+});
+
+it('poster-snipe skip respects practice rounds and validates them', function () {
+    snipeTarget();
+    $headers = guest();
+
+    $this->postJson('/api/v1/arcade/poster-snipe/skip', ['round' => 2], $headers)->assertJsonPath('data.attempts_used', 1);
+    $this->getJson('/api/v1/arcade/poster-snipe', $headers)->assertJsonPath('data.attempts_used', 0);
+    $this->postJson('/api/v1/arcade/poster-snipe/skip', ['round' => 201], $headers)->assertJsonValidationErrors('round');
+});
+
+it('poster-snipe catalog lists titles and aliases without images or answer flags', function () {
+    $titan = snipeTarget();
+    $plain = Anime::factory()->create(['title' => 'Mushishi', 'title_english' => null, 'is_top' => false, 'image_url' => null]);
+
+    $this->getJson('/api/v1/arcade/poster-snipe/catalog', guest())
+        ->assertOk()
+        ->assertExactJson(['data' => [
+            ['id' => $plain->id, 'title' => 'Mushishi', 'aliases' => []],
+            ['id' => $titan->id, 'title' => 'Shingeki no Kyojin', 'aliases' => ['Attack on Titan', 'AoT', 'SnK']],
+        ]]);
+});
+
+it('poster-snipe catalog is cached, but never while empty', function () {
+    $this->getJson('/api/v1/arcade/poster-snipe/catalog', guest())->assertOk()->assertExactJson(['data' => []]);
+
+    snipeTarget();
+    $this->getJson('/api/v1/arcade/poster-snipe/catalog', guest())->assertJsonCount(1, 'data');
+
+    Anime::factory()->create();
+    $this->getJson('/api/v1/arcade/poster-snipe/catalog', guest())->assertJsonCount(1, 'data');
+
+    $this->travel(61)->minutes();
+    $this->getJson('/api/v1/arcade/poster-snipe/catalog', guest())->assertJsonCount(2, 'data');
+});
+
+it('poster-snipe only picks anime with a real poster', function (bool $isTop) {
+    foreach ([null, '', 'https://cdn.myanimelist.net/images/qm_50.gif', 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/default.jpg'] as $url) {
+        Anime::factory()->create(['is_top' => true, 'image_url' => $url]);
+    }
+    Anime::factory()->create(['is_top' => $isTop, 'image_url' => 'https://cdn.example.test/real.jpg']);
+
+    foreach (range(0, 5) as $round) {
+        $this->getJson("/api/v1/arcade/poster-snipe?round={$round}", guest())
+            ->assertJsonPath('data.image_url', 'https://cdn.example.test/real.jpg');
+    }
+})->with(['a top anime has the poster' => true, 'no top anime has a poster' => false]);
+
+it('poster-snipe giveaway never spells out a one-letter title', function () {
+    snipeTarget()->update(['title' => 'K', 'title_english' => null]);
+    $headers = guest();
+
+    foreach (range(1, 4) as $n) {
+        $this->postJson('/api/v1/arcade/poster-snipe/skip', [], $headers)->assertOk();
+    }
+
+    $this->postJson('/api/v1/arcade/poster-snipe/skip', [], $headers)
+        ->assertJsonPath('data.unlocked_hints.4', '_ (1 letter)');
 });
 
 it('poster-snipe practice rounds are separate from the daily attempt', function () {
