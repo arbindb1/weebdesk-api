@@ -22,6 +22,7 @@ class PosterSnipeResource extends JsonResource
             'image_url' => $this->resource['image_url'],
             'attempts_used' => $this->resource['attempts_used'],
             'solved' => $this->resource['solved'],
+            'unlocked_hints' => $this->resource['unlocked_hints'],
             'anime' => $answer,
         ];
     }

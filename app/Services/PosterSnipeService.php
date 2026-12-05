@@ -16,6 +16,7 @@ class PosterSnipeService
     public function __construct(
         private DailyAttemptService $attempts,
         private DailyDropService $drops,
+        private PosterSnipeHintService $hints,
     ) {}
 
     /** @return array<string, mixed> */
@@ -66,6 +67,7 @@ class PosterSnipeService
             'image_url' => $anime->image_url,
             'attempts_used' => $attempt['attempts_used'],
             'solved' => $attempt['solved'],
+            'unlocked_hints' => $this->hints->unlocked($anime, $attempt['attempts_used']),
             'anime' => $this->attempts->isFinished($attempt) ? $anime : null,
         ];
     }

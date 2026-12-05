@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property list<string>|null $genres
+ * @property list<string>|null $studios
+ */
 class Anime extends Model
 {
     /** @use HasFactory<AnimeFactory> */
