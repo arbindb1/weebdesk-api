@@ -60,7 +60,7 @@ test('every question has four distinct titles with the right answer indexed', fu
     foreach ($questions as $question) {
         $answer = AnimeQuote::query()->where('quote', $question['prompt_text'])->firstOrFail()->anime->title;
 
-        expect(array_keys($question))->toBe(['type', 'prompt_text', 'quote', 'speaker', 'image_url', 'audio_url', 'choices', 'correct_index'])
+        expect(array_keys($question))->toBe(['id', 'type', 'prompt_text', 'quote', 'speaker', 'image_url', 'audio_url', 'choices', 'correct_index'])
             ->and($question['type'])->toBe('quote')
             ->and($question['audio_url'])->toBeNull()
             ->and($question['choices'])->toHaveCount(4)

@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests\Arcade;
 
+use App\Http\Requests\Concerns\HasExcludeIds;
 use Illuminate\Foundation\Http\FormRequest;
 
 class BlitzRequest extends FormRequest
 {
+    use HasExcludeIds;
+
     public function authorize(): bool
     {
         return true;
@@ -16,6 +19,7 @@ class BlitzRequest extends FormRequest
     {
         return [
             'mode' => ['nullable', 'in:all,quotes,audio'],
+            'exclude_ids' => $this->excludeIdsRules(),
         ];
     }
 }

@@ -65,9 +65,9 @@ class PosterSnipeCatalogService
     {
         $entries = [];
 
-        foreach (Anime::query()->orderBy('title')->orderBy('id')->select(['id', 'title', 'title_english'])->cursor() as $anime) {
+        foreach (Anime::query()->orderBy('title')->orderBy('id')->select(['id', 'title', 'title_english', 'aliases'])->cursor() as $anime) {
             $title = (string) $anime->title;
-            $names = array_filter([(string) $anime->title_english, ...$this->abbreviations($anime)]);
+            $names = array_filter([(string) $anime->title_english, ...($anime->aliases ?? []), ...$this->abbreviations($anime)]);
 
             $entries[] = [
                 'id' => (int) $anime->id,

@@ -3,20 +3,26 @@
 namespace App\Http\Controllers\Api\V1\Arcade;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Arcade\KeepBenchCutIndexRequest;
 use App\Http\Requests\Arcade\KeepBenchCutVoteRequest;
 use App\Http\Resources\KbcResultResource;
 use App\Http\Resources\KbcTrioResource;
 use App\Models\Character;
 use App\Models\KbcTrio;
+use App\Support\ExcludeIds;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class KeepBenchCutController extends Controller
 {
     private const BATCH = 10;
 
-    public function index(): AnonymousResourceCollection
+    public function index(KeepBenchCutIndexRequest $request): AnonymousResourceCollection
     {
-        $trios = KbcTrio::query()->inRandomOrder()->limit(self::BATCH)->get(['id', 'title', 'character_ids']);
+        $trios = ExcludeIds::pick(
+            KbcTrio::query()->select(['id', 'title', 'character_ids']),
+            $request->excludeIds(),
+            self::BATCH,
+        );
 
         $characters = Character::query()
             ->whereKey($trios->pluck('character_ids')->flatten()->all())

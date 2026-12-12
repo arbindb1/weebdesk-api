@@ -23,18 +23,24 @@ class PosterSnipeService
         private PosterSnipeHintService $hints,
     ) {}
 
-    /** @return array<string, mixed> */
-    public function show(string $guestUuid, int $round = 0): array
+    /**
+     * @param  list<int>  $exclude  anime ids the player has seen (practice rounds only)
+     * @return array<string, mixed>
+     */
+    public function show(string $guestUuid, int $round = 0, array $exclude = []): array
     {
-        $attempt = $this->attempt($guestUuid, $round);
+        $attempt = $this->attempt($guestUuid, $round, $exclude);
 
         return $this->state($attempt, Anime::query()->findOrFail($attempt['target_id']), $round);
     }
 
-    /** @return array<string, mixed> */
-    public function guess(string $guestUuid, string $guess, int $round = 0): array
+    /**
+     * @param  list<int>  $exclude
+     * @return array<string, mixed>
+     */
+    public function guess(string $guestUuid, string $guess, int $round = 0, array $exclude = []): array
     {
-        $attempt = $this->attempt($guestUuid, $round);
+        $attempt = $this->attempt($guestUuid, $round, $exclude);
         $anime = Anime::query()->findOrFail($attempt['target_id']);
 
         // Same title matching as Daily Drop: romaji or English, ignoring punctuation.
@@ -47,28 +53,60 @@ class PosterSnipeService
     /**
      * Burns one attempt without a guess, unlocking the next hint.
      *
+     * @param  list<int>  $exclude
      * @return array<string, mixed>
      */
-    public function skip(string $guestUuid, int $round = 0): array
+    public function skip(string $guestUuid, int $round = 0, array $exclude = []): array
     {
-        $attempt = $this->attempt($guestUuid, $round);
+        $attempt = $this->attempt($guestUuid, $round, $exclude);
         $anime = Anime::query()->findOrFail($attempt['target_id']);
         $attempt = $this->attempts->record($attempt, false);
 
         return ['correct' => false] + $this->state($attempt, $anime, $round);
     }
 
-    /** @return array{id: int, target_id: int, attempts_used: int, solved: bool} */
-    private function attempt(string $guestUuid, int $round): array
+    /**
+     * @param  list<int>  $exclude
+     * @return array{id: int, target_id: int, attempts_used: int, solved: bool}
+     */
+    private function attempt(string $guestUuid, int $round, array $exclude = []): array
     {
         $game = $round > 0 ? self::GAME.":{$round}" : self::GAME;
 
-        return $this->attempts->today($game, $guestUuid, function (string $date) use ($game) {
+        return $this->attempts->today($game, $guestUuid, function (string $date) use ($game, $round, $guestUuid, $exclude) {
+            // Practice rounds are endless: any popular anime with a poster, a different one per
+            // guest, skipping what they have seen. The daily puzzle is the same for everyone.
+            if ($round > 0) {
+                return $this->attempts->pickId($this->endlessPool($exclude), "{$game}:{$guestUuid}", $date);
+            }
+
             $top = $this->withPoster()->where('is_top', true);
 
             // Any synced poster beats an empty puzzle when nothing is flagged as top.
             return $this->attempts->pickId($top->exists() ? $top : $this->withPoster(), $game, $date);
         });
+    }
+
+    /**
+     * The most popular anime with a poster, minus what the player has seen. Once they
+     * have seen the whole pool it opens up again instead of running dry.
+     *
+     * @param  list<int>  $exclude
+     * @return Builder<Anime>
+     */
+    private function endlessPool(array $exclude): Builder
+    {
+        $ids = $this->withPoster()
+            ->whereNotNull('popularity')->where('popularity', '>', 0)
+            ->orderBy('popularity')->orderBy('id')
+            ->limit(ArcadeDeckService::POPULAR_POOL)
+            ->pluck('id');
+
+        $pool = $ids->isEmpty() ? $this->withPoster() : $this->withPoster()->whereIn('id', $ids);
+
+        $fresh = (clone $pool)->whereNotIn('id', $exclude);
+
+        return $exclude !== [] && $fresh->exists() ? $fresh : $pool;
     }
 
     /**

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property list<string>|null $genres
  * @property list<string>|null $studios
+ * @property list<string>|null $aliases
  */
 class Anime extends Model
 {
@@ -28,6 +29,7 @@ class Anime extends Model
             'is_top' => 'boolean',
             'genres' => 'array',
             'studios' => 'array',
+            'aliases' => 'array',
         ];
     }
 

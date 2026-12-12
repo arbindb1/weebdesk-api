@@ -1,0 +1,76 @@
+<?php
+
+namespace Database\Seeders\Data;
+
+/** 60 themed Keep, Bench, Cut trios. Names are matched against the synced characters table. */
+final class KbcData
+{
+    /** @return list<array{string, array{string, string, string}}> title, three character names */
+    public static function all(): array
+    {
+        return [
+            ['White-Haired Senseis', ['Kakashi Hatake', 'Satoru Gojo', 'Gintoki Sakata']],
+            ['Big 3 Captains', ['Monkey D. Luffy', 'Naruto Uzumaki', 'Ichigo Kurosaki']],
+            ['Unhinged Villains', ['Hisoka Morow', 'Meruem', 'Tomura Shigaraki']],
+            ['Best Mentors', ['Jiraiya', 'Roy Mustang', 'Gon Freecss']],
+            ['Zero-Mercy Swordsmen', ['Roronoa Zoro', 'Dracule Mihawk', 'Levi Ackerman']],
+            ['Smartest Masterminds', ['Lelouch Lamperouge', 'L Lawliet', 'Light Yagami']],
+            ['Chaotic Best Friends', ['Monkey D. Luffy', 'Usopp', 'Tony Tony Chopper']],
+            ['Prodigy Rivals', ['Sasuke Uchiha', 'Vegeta', 'Katsuki Bakugo']],
+            ['Tsundere Queens', ['Asuka Langley Soryu', 'Rin Tohsaka', 'Taiga Aisaka']],
+            ['Cold Genius Types', ['Itachi Uchiha', 'Killua Zoldyck', 'Shoto Todoroki']],
+            ['Strongest Humans', ['Levi Ackerman', 'Saitama', 'Gintoki Sakata']],
+            ['Final Bosses', ['Sosuke Aizen', 'Madara Uchiha', 'Frieza']],
+            ['Top Heroines', ['Mikasa Ackerman', 'Hinata Hyuga', 'Nami']],
+            ['Anime Dads', ['Loid Forger', 'Koro-sensei', 'Kyojuro Rengoku']],
+            ['Villains with Style', ['Dio Brando', 'Sosuke Aizen', 'Makima']],
+            ['Comic Relief Legends', ['Kazuma Satou', 'Gintoki Sakata', 'Kusuo Saiki']],
+            ['Fire Users', ['Roy Mustang', 'Portgas D. Ace', 'Natsu Dragneel']],
+            ['Ice Users', ['Shoto Todoroki', 'Gray Fullbuster', 'Toshiro Hitsugaya']],
+            ['Demon Slayer Crew', ['Tanjiro Kamado', 'Zenitsu Agatsuma', 'Inosuke Hashibira']],
+            ['Pillars of Slayers', ['Kyojuro Rengoku', 'Giyu Tomioka', 'Shinobu Kocho']],
+            ['Jujutsu Trio', ['Yuji Itadori', 'Megumi Fushiguro', 'Nobara Kugisaki']],
+            ['Hunter x Hunter Crew', ['Gon Freecss', 'Killua Zoldyck', 'Kurapika']],
+            ['Fullmetal Alchemist Core', ['Edward Elric', 'Alphonse Elric', 'Roy Mustang']],
+            ['Chainsaw Man Cast', ['Denji', 'Power', 'Makima']],
+            ['Spy x Family Home', ['Loid Forger', 'Yor Forger', 'Anya Forger']],
+            ['Hero Academia Top Heroes', ['Izuku Midoriya', 'Katsuki Bakugo', 'Shoto Todoroki']],
+            ['Pro Hero Mentors', ['All Might', 'Eraser Head', 'Hawks']],
+            ['Soul Reaper Captains', ['Kenpachi Zaraki', 'Byakuya Kuchiki', 'Toshiro Hitsugaya']],
+            ['Attack on Titan Soldiers', ['Eren Yeager', 'Armin Arlert', 'Mikasa Ackerman']],
+            ['Survey Corps Leaders', ['Erwin Smith', 'Levi Ackerman', 'Hange Zoe']],
+            ['Pirate Captains', ['Monkey D. Luffy', 'Edward Newgate', 'Shanks']],
+            ['Straw Hat Fighters', ['Roronoa Zoro', 'Sanji', 'Monkey D. Luffy']],
+            ['Naruto Sannin', ['Jiraiya', 'Tsunade', 'Orochimaru']],
+            ['Uchiha Clan', ['Sasuke Uchiha', 'Itachi Uchiha', 'Madara Uchiha']],
+            ['Team 7', ['Naruto Uzumaki', 'Sasuke Uchiha', 'Sakura Haruno']],
+            ['Dragon Ball Z Fighters', ['Son Goku', 'Vegeta', 'Son Gohan']],
+            ['Saiyan Rivals', ['Son Goku', 'Vegeta', 'Piccolo']],
+            ['Death Note Duelists', ['Light Yagami', 'L Lawliet', 'Misa Amane']],
+            ['Code Geass Rebels', ['Lelouch Lamperouge', 'Suzaku Kururugi', 'C.C.']],
+            ['Evangelion Pilots', ['Shinji Ikari', 'Rei Ayanami', 'Asuka Langley Soryu']],
+            ['Bebop Crew', ['Spike Spiegel', 'Faye Valentine', 'Jet Black']],
+            ['Steins;Gate Lab', ['Rintaro Okabe', 'Kurisu Makise', 'Mayuri Shiina']],
+            ['Re:Zero Mansion', ['Rem', 'Ram', 'Emilia']],
+            ['Isekai Overpowered', ['Rimuru Tempest', 'Ainz Ooal Gown', 'Kirito']],
+            ['Swordsmen of SAO', ['Kirito', 'Asuna Yuuki', 'Klein']],
+            ['Magical Girls', ['Madoka Kaname', 'Sailor Moon', 'Sakura Kinomoto']],
+            ['Gintama Odd Jobs', ['Gintoki Sakata', 'Shinpachi Shimura', 'Kagura']],
+            ['One Punch Man Heroes', ['Saitama', 'Genos', 'Tatsumaki']],
+            ['Mob Psycho Crew', ['Shigeo Kageyama', 'Reigen Arataka', 'Ritsu Kageyama']],
+            ['Haikyu Aces', ['Shoyo Hinata', 'Tobio Kageyama', 'Kei Tsukishima']],
+            ['Blue Lock Strikers', ['Yoichi Isagi', 'Meguru Bachira', 'Seishiro Nagi']],
+            ['Frieren Party', ['Frieren', 'Fern', 'Stark']],
+            ['Dr. Stone Science Team', ['Senku Ishigami', 'Taiju Oki', 'Tsukasa Shishio']],
+            ['Fairy Tail Guild', ['Natsu Dragneel', 'Lucy Heartfilia', 'Erza Scarlet']],
+            ['Seven Deadly Sins', ['Meliodas', 'Ban', 'Escanor']],
+            ['Black Clover Knights', ['Asta', 'Yuno', 'Noelle Silva']],
+            ['Berserk Dark Cast', ['Guts', 'Griffith', 'Casca']],
+            ['Vinland Saga Warriors', ['Thorfinn', 'Askeladd', 'Thorkell']],
+            ['Tokyo Ghoul Fighters', ['Ken Kaneki', 'Touka Kirishima', 'Juuzou Suzuya']],
+            ['Cowboy Bebop Outlaws', ['Spike Spiegel', 'Vicious', 'Julia']],
+            ['Bleach Substitute Squad', ['Ichigo Kurosaki', 'Rukia Kuchiki', 'Orihime Inoue']],
+            ['JoJo Stand Users', ['Jotaro Kujo', 'Joseph Joestar', 'Giorno Giovanna']],
+        ];
+    }
+}

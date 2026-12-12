@@ -11,6 +11,7 @@ class BlitzQuestionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'id' => $this->resource['id'] ?? null,
             'type' => $this->resource['type'],
             'prompt_text' => $this->resource['prompt_text'],
             'quote' => $this->resource['prompt_text'],

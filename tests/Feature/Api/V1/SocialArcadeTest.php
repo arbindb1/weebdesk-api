@@ -129,7 +129,7 @@ test('would you rather returns twenty dilemmas without vote counts', function ()
 
     $rows = $this->getJson(WYR, $this->guestHeaders)->assertOk()->assertJsonCount(20, 'data')->json('data');
 
-    expect(array_keys($rows[0]))->toBe(['id', 'option_a', 'option_b', 'percent_a', 'image_a_url', 'image_b_url'])
+    expect(array_keys($rows[0]))->toBe(['id', 'option_a', 'option_b', 'category', 'percent_a', 'image_a_url', 'image_b_url'])
         ->and(array_unique(array_column($rows, 'id')))->toHaveCount(20);
 });
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Arcade;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Arcade\PosterSnipeGuessRequest;
+use App\Http\Requests\Arcade\PosterSnipeShowRequest;
 use App\Http\Requests\Arcade\PosterSnipeSkipRequest;
 use App\Http\Resources\PosterSnipeCatalogResource;
 use App\Http\Resources\PosterSnipeResource;
@@ -26,12 +27,13 @@ class PosterSnipeController extends Controller
         return new PosterSnipeResource($this->snipe->skip(
             $request->attributes->get('guest_uuid'),
             $this->round($request),
+            $request->excludeIds(),
         ));
     }
 
-    public function show(Request $request): PosterSnipeResource
+    public function show(PosterSnipeShowRequest $request): PosterSnipeResource
     {
-        return new PosterSnipeResource($this->snipe->show($request->attributes->get('guest_uuid'), $this->round($request)));
+        return new PosterSnipeResource($this->snipe->show($request->attributes->get('guest_uuid'), $this->round($request), $request->excludeIds()));
     }
 
     public function guess(PosterSnipeGuessRequest $request): PosterSnipeResource
@@ -40,6 +42,7 @@ class PosterSnipeController extends Controller
             $request->attributes->get('guest_uuid'),
             (string) $request->validated('guess'),
             $this->round($request),
+            $request->excludeIds(),
         ));
     }
 

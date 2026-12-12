@@ -16,7 +16,7 @@ class BlindRankController extends Controller
     public function index(BlindRankRequest $request): AnonymousResourceCollection
     {
         return $request->validated('type') === 'characters'
-            ? BlindRankCharacterResource::collection($this->decks->blindRankCharacters())
-            : AnimeSummaryResource::collection($this->decks->blindRankAnime());
+            ? BlindRankCharacterResource::collection($this->decks->blindRankCharacters($request->excludeIds()))
+            : AnimeSummaryResource::collection($this->decks->blindRankAnime($request->excludeIds()));
     }
 }

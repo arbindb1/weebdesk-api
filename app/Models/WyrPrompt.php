@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * @property string $option_a
  * @property string $option_b
+ * @property ?string $category
  * @property int $votes_a
  * @property int $votes_b
  * @property ?string $image_a_url

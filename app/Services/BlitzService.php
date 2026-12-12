@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Anime;
 use App\Models\AnimeQuote;
+use App\Support\ExcludeIds;
 use Illuminate\Support\Collection;
 
 class BlitzService
@@ -12,12 +13,17 @@ class BlitzService
 
     private const CHOICES = 4;
 
+    /** Fewer popular titles than this and wrong answers come from every anime instead. */
+    private const MIN_POPULAR_DISTRACTORS = 12;
+
     /**
      * A shuffled round. Audio questions need an R2 clip; any shortfall is filled with quotes.
+     * Quote questions skip `$exclude` (anime_quotes ids) until the pool runs dry.
      *
-     * @return Collection<int, array{type: string, prompt_text: ?string, audio_url: ?string, choices: list<string>, correct_index: int}>
+     * @param  list<int>  $exclude
+     * @return Collection<int, array{id: ?int, type: string, speaker: ?string, image_url: ?string, prompt_text: ?string, audio_url: ?string, choices: list<string>, correct_index: int}>
      */
-    public function round(string $mode): Collection
+    public function round(string $mode, array $exclude = []): Collection
     {
         /** @var Collection<int, string> $titles */
         $titles = Anime::query()->pluck('title', 'id');
@@ -27,18 +33,24 @@ class BlitzService
             return collect();
         }
 
+        // Wrong answers come from well-known shows, so every option is plausible.
+        /** @var Collection<int, string> $popular */
+        $popular = Anime::query()
+            ->whereNotNull('popularity')->where('popularity', '>', 0)
+            ->orderBy('popularity')->limit(ArcadeDeckService::POPULAR_POOL)
+            ->pluck('title')->unique();
+        $distractors = $popular->count() >= self::MIN_POPULAR_DISTRACTORS ? $popular : $pool;
+
         $audio = $this->audioPrompts(match ($mode) {
             'audio' => self::QUESTIONS,
             'quotes' => 0,
             default => intdiv(self::QUESTIONS, 2),
         });
 
-        $quotes = AnimeQuote::query()
-            ->inRandomOrder()
-            ->limit(self::QUESTIONS - $audio->count())
-            ->get()
+        $quotes = ExcludeIds::pick(AnimeQuote::query(), $exclude, self::QUESTIONS - $audio->count())
             ->toBase()
             ->map(fn (AnimeQuote $quote) => [
+                'id' => (int) $quote->id,
                 'anime_id' => (int) $quote->anime_id,
                 'type' => 'quote',
                 'prompt_text' => (string) $quote->quote,
@@ -50,16 +62,18 @@ class BlitzService
         return $audio->concat($quotes)
             ->shuffle()
             ->values()
-            ->map(function (array $prompt) use ($titles, $pool) {
+            ->map(function (array $prompt) use ($titles, $distractors) {
                 $answer = $titles[$prompt['anime_id']];
 
-                $choices = $pool->reject(fn (string $title) => $title === $answer)
-                    ->random(self::CHOICES - 1)
+                $choices = $distractors->reject(fn (string $title) => $title === $answer)
+                    ->shuffle()
+                    ->take(self::CHOICES - 1)
                     ->push($answer)
                     ->shuffle()
                     ->values();
 
                 return [
+                    'id' => $prompt['id'] ?? null,
                     'type' => $prompt['type'],
                     'speaker' => $prompt['speaker'] ?? null,
                     'image_url' => $prompt['image_url'] ?? null,

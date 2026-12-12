@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 /**
  * Squad Auction character pool. Clues are deliberately indirect: habits, quirks
  * and personality only — never titles, weapon names or signature techniques.
- * image_url stays null until real art is uploaded (no guessed URLs).
+ * image_url stays null until it is linked from a synced character (no guessed URLs); a re-run keeps it.
  */
 class AuctionCharacterSeeder extends Seeder
 {
@@ -51,7 +51,6 @@ class AuctionCharacterSeeder extends Seeder
         foreach ($characters as [$name, $anime, $clue, $power, $attack, $speed, $iq, $hax, $durability]) {
             AuctionCharacter::updateOrCreate(['name' => $name], [
                 'anime_title' => $anime,
-                'image_url' => null,
                 'vague_clue' => $clue,
                 'power_level' => $power,
                 'stats' => compact('attack', 'speed', 'iq', 'hax', 'durability'),

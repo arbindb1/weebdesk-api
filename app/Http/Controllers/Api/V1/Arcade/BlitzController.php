@@ -12,6 +12,6 @@ class BlitzController extends Controller
 {
     public function index(BlitzRequest $request, BlitzService $blitz): AnonymousResourceCollection
     {
-        return BlitzQuestionResource::collection($blitz->round($request->validated('mode') ?? 'all'));
+        return BlitzQuestionResource::collection($blitz->round($request->validated('mode') ?? 'all', $request->excludeIds()));
     }
 }

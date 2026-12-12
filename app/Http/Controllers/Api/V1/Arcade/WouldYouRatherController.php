@@ -3,20 +3,22 @@
 namespace App\Http\Controllers\Api\V1\Arcade;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Arcade\WouldYouRatherIndexRequest;
 use App\Http\Requests\Arcade\WouldYouRatherVoteRequest;
 use App\Http\Resources\WyrPromptResource;
 use App\Http\Resources\WyrResultResource;
 use App\Models\WyrPrompt;
+use App\Support\ExcludeIds;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class WouldYouRatherController extends Controller
 {
     private const BATCH = 20;
 
-    public function index(): AnonymousResourceCollection
+    public function index(WouldYouRatherIndexRequest $request): AnonymousResourceCollection
     {
         return WyrPromptResource::collection(
-            WyrPrompt::query()->inRandomOrder()->limit(self::BATCH)->get(),
+            ExcludeIds::pick(WyrPrompt::query(), $request->excludeIds(), self::BATCH),
         );
     }
 
