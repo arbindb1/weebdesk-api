@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Arcade\ChronoDropController;
 use App\Http\Controllers\Api\V1\Arcade\ConnectionsController;
 use App\Http\Controllers\Api\V1\Arcade\DailyDropController;
 use App\Http\Controllers\Api\V1\Arcade\EmojiPlotController;
+use App\Http\Controllers\Api\V1\Arcade\GatekeeperController;
 use App\Http\Controllers\Api\V1\Arcade\GuessWhoController;
 use App\Http\Controllers\Api\V1\Arcade\ImposterController;
 use App\Http\Controllers\Api\V1\Arcade\KeepBenchCutController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Api\V1\Arcade\MalClashController;
 use App\Http\Controllers\Api\V1\Arcade\PosterSnipeController;
 use App\Http\Controllers\Api\V1\Arcade\RedFlagController;
 use App\Http\Controllers\Api\V1\Arcade\SquadAuctionController;
+use App\Http\Controllers\Api\V1\Arcade\TruckKunController;
 use App\Http\Controllers\Api\V1\Arcade\WouldYouRatherController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Community\AnimePoolController;
@@ -71,6 +73,9 @@ Route::prefix('v1')->group(function () {
 
         Route::get('would-you-rather', [WouldYouRatherController::class, 'index']);
         Route::post('would-you-rather/vote', [WouldYouRatherController::class, 'vote']);
+
+        Route::get('gatekeeper/deck', [GatekeeperController::class, 'deck']);
+        Route::get('truck-kun/pool', [TruckKunController::class, 'pool']);
 
         Route::prefix('squad-auction/rooms')->group(function () {
             Route::post('/', [SquadAuctionController::class, 'store']);

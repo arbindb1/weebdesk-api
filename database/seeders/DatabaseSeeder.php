@@ -15,13 +15,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([CuratedPuzzlesSeeder::class, SocialArcadeSeeder::class, AnimeQuoteSeeder::class, AuctionCharacterSeeder::class, GuessWhoCharacterSeeder::class, ArcadeMegaSeeder::class]);
+        $this->call([CuratedPuzzlesSeeder::class, SocialArcadeSeeder::class, AnimeQuoteSeeder::class, AuctionCharacterSeeder::class, GuessWhoCharacterSeeder::class, ArcadeMegaSeeder::class, GatekeeperSeeder::class, SurvivalSeeder::class]);
 
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if (! User::query()->where('email', 'test@example.com')->exists()) {
+            User::factory()->create(['name' => 'Test User', 'email' => 'test@example.com']);
+        }
     }
 }
