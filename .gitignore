@@ -44,3 +44,6 @@ yarn-error.log
 /opencode.json
 /opencode.jsonc
 /PRD.md
+
+/docs/deployment/
+docs/documentation/

@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\V1\Arcade\ChronoDropController;
 use App\Http\Controllers\Api\V1\Arcade\ConnectionsController;
 use App\Http\Controllers\Api\V1\Arcade\DailyDropController;
 use App\Http\Controllers\Api\V1\Arcade\EmojiPlotController;
+use App\Http\Controllers\Api\V1\Arcade\GuessWhoController;
+use App\Http\Controllers\Api\V1\Arcade\ImposterController;
 use App\Http\Controllers\Api\V1\Arcade\KeepBenchCutController;
 use App\Http\Controllers\Api\V1\Arcade\MalClashController;
 use App\Http\Controllers\Api\V1\Arcade\PosterSnipeController;
@@ -75,6 +77,25 @@ Route::prefix('v1')->group(function () {
             Route::get('{code}', [SquadAuctionController::class, 'show']);
             Route::post('{code}/join', [SquadAuctionController::class, 'join']);
             Route::post('{code}/bid', [SquadAuctionController::class, 'bid']);
+        });
+
+        Route::prefix('guess-who/rooms')->group(function () {
+            Route::post('/', [GuessWhoController::class, 'store']);
+            Route::get('{code}', [GuessWhoController::class, 'show']);
+            Route::post('{code}/join', [GuessWhoController::class, 'join']);
+            Route::post('{code}/pick', [GuessWhoController::class, 'pick']);
+            Route::post('{code}/ask', [GuessWhoController::class, 'ask']);
+            Route::post('{code}/guess', [GuessWhoController::class, 'guess']);
+        });
+
+        Route::prefix('imposter/rooms')->group(function () {
+            Route::post('/', [ImposterController::class, 'store']);
+            Route::get('{code}', [ImposterController::class, 'show']);
+            Route::post('{code}/join', [ImposterController::class, 'join']);
+            Route::post('{code}/start', [ImposterController::class, 'start']);
+            Route::post('{code}/clue', [ImposterController::class, 'clue']);
+            Route::post('{code}/vote', [ImposterController::class, 'vote']);
+            Route::post('{code}/next-round', [ImposterController::class, 'nextRound']);
         });
     });
 
