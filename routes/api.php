@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\Community\CommentController;
 use App\Http\Controllers\Api\V1\Community\TierListController;
 use App\Http\Controllers\Api\V1\PassAndPlay\CharadesController;
 use App\Http\Controllers\Api\V1\PassAndPlay\PassTheBombController;
+use App\Http\Controllers\Api\V1\PassAndPlay\WeebFeudController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -110,6 +111,7 @@ Route::prefix('v1')->group(function () {
     Route::prefix('pass-and-play')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
         Route::get('bomb/prompts', [PassTheBombController::class, 'index']);
         Route::get('charades/cards', [CharadesController::class, 'cards']);
+        Route::get('weeb-feud/questions', [WeebFeudController::class, 'index']);
     });
 
     // Audio players can't send X-Guest-UUID; the signed URL is the credential.
