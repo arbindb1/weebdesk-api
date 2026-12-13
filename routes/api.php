@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Community\AnimePoolController;
 use App\Http\Controllers\Api\V1\Community\CommentController;
 use App\Http\Controllers\Api\V1\Community\TierListController;
+use App\Http\Controllers\Api\V1\PassAndPlay\PassTheBombController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -102,6 +103,11 @@ Route::prefix('v1')->group(function () {
             Route::post('{code}/vote', [ImposterController::class, 'vote']);
             Route::post('{code}/next-round', [ImposterController::class, 'nextRound']);
         });
+    });
+
+    // Offline-friendly party games, guest-identified like the solo arcade.
+    Route::prefix('pass-and-play')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
+        Route::get('bomb/prompts', [PassTheBombController::class, 'index']);
     });
 
     // Audio players can't send X-Guest-UUID; the signed URL is the credential.
