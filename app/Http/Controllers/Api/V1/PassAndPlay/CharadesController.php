@@ -14,12 +14,21 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 /** Anime Forehead Charades: a shuffled deck drawn from the most popular entries. */
 class CharadesController extends Controller
 {
+    /** @var list<int> */
+    private array $seenAnime = [];
+
+    /** @var list<int> */
+    private array $seenCharacters = [];
+
     public function cards(CharadesRequest $request): AnonymousResourceCollection
     {
         $deck = $request->validated('deck') ?? 'mixed';
         $difficulty = $request->validated('difficulty') ?? 'easy';
         $count = (int) ($request->validated('count') ?? 40);
         $pool = CharadesRequest::POOL_SIZES[$difficulty];
+
+        $this->seenAnime = $request->excluded('anime');
+        $this->seenCharacters = $request->excluded('character');
 
         $cards = match ($deck) {
             'popular_anime' => $this->anime($this->animeQuery(), $pool, $count),
@@ -56,28 +65,48 @@ class CharadesController extends Controller
      */
     private function anime(Builder $query, int $pool, int $count): Collection
     {
-        return $query
+        $top = $query
             ->orderByRaw('coalesce(members, 0) desc')
             ->orderByRaw('coalesce(favorites, 0) desc')
             ->orderBy('id')
             ->limit($pool)
-            ->get()
-            ->shuffle()
-            ->take($count);
+            ->get();
+
+        return $this->deal($top, $this->seenAnime, $count);
+    }
+
+    /**
+     * Shuffled cards the players have not seen; any shortfall is filled with the ones
+     * seen longest ago. The pool itself stays the same, so difficulty does not drift.
+     *
+     * @template TModel of Anime|Character
+     *
+     * @param  Collection<int, TModel>  $pool
+     * @param  list<int>  $seen
+     * @return Collection<int, TModel>
+     */
+    private function deal(Collection $pool, array $seen, int $count): Collection
+    {
+        $age = array_flip($seen);
+        $fresh = $pool->reject(fn (Anime|Character $card) => isset($age[$card->id]))->shuffle()->take($count);
+        $fill = $pool->filter(fn (Anime|Character $card) => isset($age[$card->id]))
+            ->sortBy(fn (Anime|Character $card) => $age[$card->id])
+            ->take($count - $fresh->count());
+
+        return $fresh->concat($fill)->values();
     }
 
     /** @return Collection<int, Character> */
     private function characters(int $pool, int $count): Collection
     {
-        return Character::query()
+        $top = Character::query()
             ->select(['id', 'anime_id', 'name', 'image_url'])
             ->orderByDesc('favorites')
             ->orderBy('id')
             ->limit($pool)
-            ->get()
-            ->shuffle()
-            ->take($count)
-            ->load('anime:id,title,title_english');
+            ->get();
+
+        return $this->deal($top, $this->seenCharacters, $count)->load('anime:id,title,title_english');
     }
 
     /**

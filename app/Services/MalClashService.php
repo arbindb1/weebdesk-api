@@ -19,7 +19,7 @@ class MalClashService
             ->whereNotNull($stat)
             ->inRandomOrder()
             ->limit($rounds * 2)
-            ->get(['id', 'title', 'image_url', $stat])
+            ->get(['id', 'title', 'title_english', 'image_url', $stat])
             ->values();
 
         $pairs = [];

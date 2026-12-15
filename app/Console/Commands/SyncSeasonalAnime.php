@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\Anime;
 use App\Models\Character;
-use App\Services\RedFlagScorer;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -37,7 +36,7 @@ class SyncSeasonalAnime extends Command
     /** Requests that returned usable JSON. */
     private int $succeededRequests = 0;
 
-    public function handle(RedFlagScorer $scorer): int
+    public function handle(): int
     {
         $this->info('Syncing season...');
         $seasonal = $this->syncSeason();
@@ -49,7 +48,7 @@ class SyncSeasonalAnime extends Command
         if ($perAnime > 0) {
             $this->info('Syncing characters...');
             $ids = $seasonal->merge($top)->unique();
-            $this->withProgressBar($ids, fn (int $malId) => $this->syncCharacters($malId, $perAnime, $scorer));
+            $this->withProgressBar($ids, fn (int $malId) => $this->syncCharacters($malId, $perAnime));
             $this->newLine();
         }
 
@@ -152,7 +151,7 @@ class SyncSeasonalAnime extends Command
         return $anime;
     }
 
-    private function syncCharacters(int $animeMalId, int $limit, RedFlagScorer $scorer): void
+    private function syncCharacters(int $animeMalId, int $limit): void
     {
         $anime = Anime::where('mal_id', $animeMalId)->first();
         $json = $anime ? $this->get("anime/{$animeMalId}/characters") : null;
@@ -183,14 +182,6 @@ class SyncSeasonalAnime extends Command
                 'role' => $entry['role'] ?? null,
                 'favorites' => $entry['favorites'] ?? null,
             ]));
-
-            // Tags need the character bio, which is a separate request. Fetch once.
-            if ($character->tags === null) {
-                $detail = $this->get("characters/{$c['mal_id']}");
-                if ($detail) {
-                    $character->tags = $scorer->extractTags($detail['data']['about'] ?? null);
-                }
-            }
 
             $character->save();
             $this->counts['upserted']++;

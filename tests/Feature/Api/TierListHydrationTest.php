@@ -13,8 +13,8 @@ uses(RefreshDatabase::class);
 beforeEach(fn () => Http::preventStrayRequests());
 
 const TIER_LIST_KEYS = [
-    'id', 'title', 'description',
-    'items' => ['*' => ['tier', 'anime_id', 'title', 'image_url']],
+    'id', 'title', 'description', 'post_type', 'metadata',
+    'items' => ['*' => ['tier', 'anime_id', 'title', 'title_english', 'title_japanese', 'title_romaji', 'image_url']],
     'upvotes_count', 'downvotes_count', 'score', 'comments_count', 'my_vote',
     'user' => ['id', 'name'],
     'created_at',
@@ -27,7 +27,7 @@ function tierListWith(Anime $anime, array $attributes = []): TierList
 
 function hydratedItem(Anime $anime): array
 {
-    return ['tier' => 'S', 'anime_id' => $anime->id, 'title' => $anime->title, 'image_url' => $anime->image_url];
+    return ['tier' => 'S', 'anime_id' => $anime->id, 'title' => $anime->title, 'title_english' => $anime->title_english ?: $anime->title, 'title_japanese' => $anime->title, 'title_romaji' => $anime->title, 'image_url' => $anime->image_url];
 }
 
 it('hydrates items on the index for every sort', function (string $sort) {
@@ -70,7 +70,7 @@ it('returns null title and image for an anime that no longer exists', function (
 
     $this->getJson("/api/v1/tier-lists/{$tierList->id}")
         ->assertOk()
-        ->assertJsonPath('data.items.0', ['tier' => 'S', 'anime_id' => $anime->id, 'title' => null, 'image_url' => null]);
+        ->assertJsonPath('data.items.0', ['tier' => 'S', 'anime_id' => $anime->id, 'title' => null, 'title_english' => null, 'title_japanese' => null, 'title_romaji' => null, 'image_url' => null]);
 });
 
 it('loads item anime and my votes in one query each, however many lists there are', function () {

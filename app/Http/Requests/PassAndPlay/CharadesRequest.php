@@ -2,11 +2,15 @@
 
 namespace App\Http\Requests\PassAndPlay;
 
+use App\Http\Requests\Concerns\HasExcludeIds;
+use App\Support\ExcludeIds;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class CharadesRequest extends FormRequest
 {
+    use HasExcludeIds;
+
     public const DECKS = [
         'popular_anime' => 'Popular Anime',
         'iconic_characters' => 'Iconic Characters',
@@ -23,6 +27,17 @@ class CharadesRequest extends FormRequest
         'all' => 500,
     ];
 
+    /**
+     * Anime and characters have separate ids. A card id ("anime_12") excludes that
+     * card; a bare number excludes both.
+     *
+     * @return list<int>
+     */
+    public function excluded(string $type): array
+    {
+        return ExcludeIds::parse($this->input('exclude_ids'), $type);
+    }
+
     public function authorize(): bool
     {
         return true;
@@ -34,6 +49,7 @@ class CharadesRequest extends FormRequest
         return [
             'deck' => ['nullable', Rule::in(array_keys(self::DECKS))],
             'difficulty' => ['nullable', Rule::in(array_keys(self::POOL_SIZES))],
+            'exclude_ids' => $this->excludeIdsRules(),
             'count' => ['nullable', 'integer', 'min:10', 'max:80'],
         ];
     }

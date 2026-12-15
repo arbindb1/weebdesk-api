@@ -13,7 +13,6 @@ use Database\Seeders\Data\AuctionData;
 use Database\Seeders\Data\BlitzData;
 use Database\Seeders\Data\GuessWhoData;
 use Database\Seeders\Data\KbcData;
-use Database\Seeders\Data\RedFlagData;
 use Database\Seeders\Data\WyrData;
 use Illuminate\Database\Seeder;
 
@@ -23,7 +22,7 @@ use Illuminate\Database\Seeder;
  *
  * Images are never guessed. A character's image is taken from the synced `characters` table by
  * name; curated URLs from the older seeders only stay where no synced match exists. Content that
- * needs a synced character (Keep, Bench, Cut trios and red-flag tags) is skipped until that
+ * needs a synced character (Keep, Bench, Cut trios) is skipped until that
  * character is synced, and the run says how many were skipped: run `php artisan anime:bulk-sync`
  * and seed again to fill the gaps.
  */
@@ -47,9 +46,9 @@ class ArcadeMegaSeeder extends Seeder
         $this->seedKeepBenchCut();
         $this->seedBlitz();
         $this->seedSquadAuction();
-        $this->seedRedFlags();
         $this->seedGuessWho();
         $this->linkImages();
+        $this->call(WyrArtSeeder::class);
 
         $this->report();
     }
@@ -187,33 +186,6 @@ class ArcadeMegaSeeder extends Seeder
         }
     }
 
-    private function seedRedFlags(): void
-    {
-        $known = array_keys((array) config('redflags.weights'));
-        $missing = 0;
-
-        foreach (RedFlagData::all() as [$name, $tags]) {
-            $character = $this->character($name);
-
-            if ($character === null) {
-                $missing++;
-
-                continue;
-            }
-
-            // Keeps whatever the bio sync found and adds the curated tags.
-            $merged = array_values(array_unique([...($character->tags ?? []), ...array_intersect($tags, $known)]));
-
-            if ($merged !== ($character->tags ?? [])) {
-                $character->update(['tags' => $merged]);
-            }
-        }
-
-        if ($missing > 0) {
-            $this->warnings[] = "{$missing} red-flag characters are not synced yet, so they were not tagged.";
-        }
-    }
-
     private function seedGuessWho(): void
     {
         foreach (GuessWhoData::all() as [$name, $anime, $bits]) {
@@ -259,13 +231,12 @@ class ArcadeMegaSeeder extends Seeder
         }
 
         $command->info(sprintf(
-            'Arcade content: %d Would You Rather, %d Keep/Bench/Cut, %d Blitz questions, %d Squad Auction, %d Guess Who, %d characters with red-flag tags.',
+            'Arcade content: %d Would You Rather, %d Keep/Bench/Cut, %d Blitz questions, %d Squad Auction, %d Guess Who.',
             WyrPrompt::count(),
             KbcTrio::count(),
             AnimeQuote::count(),
             AuctionCharacter::count(),
             GuessWhoCharacter::count(),
-            Character::query()->whereNotNull('tags')->where('tags', '!=', '[]')->count(),
         ));
 
         if (Anime::query()->whereNotNull('image_url')->count() < 300) {

@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\Anime;
 use App\Models\Character;
-use App\Services\RedFlagScorer;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -70,7 +69,7 @@ class SyncAniListAnime extends Command
 
     private int $succeededRequests = 0;
 
-    public function handle(RedFlagScorer $scorer): int
+    public function handle(): int
     {
         $chars = max(0, (int) $this->option('characters'));
 
@@ -80,11 +79,10 @@ class SyncAniListAnime extends Command
             PHP_INT_MAX,
             ['is_seasonal' => true],
             $chars,
-            $scorer,
         );
 
         $this->info('Syncing top anime...');
-        $this->syncPages(['sort' => ['SCORE_DESC']], (int) $this->option('top'), ['is_top' => true], $chars, $scorer);
+        $this->syncPages(['sort' => ['SCORE_DESC']], (int) $this->option('top'), ['is_top' => true], $chars);
 
         $this->table(array_keys($this->counts), [$this->counts]);
 
@@ -105,7 +103,7 @@ class SyncAniListAnime extends Command
      * @param  array<string, mixed>  $filters
      * @param  array<string, bool>  $flags
      */
-    private function syncPages(array $filters, int $limit, array $flags, int $chars, RedFlagScorer $scorer): void
+    private function syncPages(array $filters, int $limit, array $flags, int $chars): void
     {
         $synced = 0;
 
@@ -125,7 +123,7 @@ class SyncAniListAnime extends Command
                 }
                 $synced++;
                 if ($chars > 0) {
-                    $this->upsertCharacters($anime, $media['characters']['edges'] ?? [], $scorer);
+                    $this->upsertCharacters($anime, $media['characters']['edges'] ?? []);
                 }
             }
 
@@ -175,7 +173,7 @@ class SyncAniListAnime extends Command
     }
 
     /** @param  array<int, array<string, mixed>>  $edges */
-    private function upsertCharacters(Anime $anime, array $edges, RedFlagScorer $scorer): void
+    private function upsertCharacters(Anime $anime, array $edges): void
     {
         foreach ($edges as $edge) {
             $this->counts['fetched']++;
@@ -195,9 +193,6 @@ class SyncAniListAnime extends Command
                 'favorites' => $node['favourites'] ?? null,
             ]));
 
-            if ($character->tags === null) {
-                $character->tags = $scorer->extractTags($node['description'] ?? null);
-            }
 
             $character->save();
             $this->counts['upserted']++;

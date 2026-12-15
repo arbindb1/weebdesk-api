@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\AnimeTitles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,7 +19,7 @@ class EmojiPlotResource extends JsonResource
             'number' => $this->resource['number'],
             'slots' => $this->resource['slots'],
             'correct' => $this->resource['correct'] ?? null,
-            'answer' => $anime ? ['title' => $anime->title, 'poster_url' => $anime->image_url] : null,
+            'answer' => $anime ? ['title' => $anime->title, ...AnimeTitles::for($anime), 'poster_url' => $anime->image_url] : null,
             'drop_date' => $this->resource['drop_date'],
             'emojis' => $this->resource['emojis'],
             'attempts_used' => $this->resource['attempts_used'],

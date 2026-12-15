@@ -32,7 +32,7 @@ class PosterSnipeHintService
 
     private const DEFAULT_VIBE = 'A story that is hard to put into words.';
 
-    public function __construct(private PosterSnipeCatalogService $catalog) {}
+    public function __construct(private AnimeFranchiseService $franchises) {}
 
     /** @return list<string> the first min($attemptsUsed, 5) hints */
     public function unlocked(Anime $anime, int $attemptsUsed): array
@@ -150,7 +150,7 @@ class PosterSnipeHintService
             }
         }
 
-        $patterns = [...$patterns, ...array_map($whole, $this->catalog->abbreviations($anime))];
+        $patterns = [...$patterns, ...array_map($whole, $this->franchises->abbreviations($anime))];
 
         return preg_replace($patterns, '_____', $text) ?? self::DEFAULT_VIBE;
     }

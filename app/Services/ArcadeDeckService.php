@@ -24,7 +24,7 @@ class ArcadeDeckService
      */
     public function blindRankAnime(array $exclude = []): Collection
     {
-        return ExcludeIds::pick($this->popularAnime()->select(['id', 'title', 'image_url']), $exclude, self::BLIND_RANK_SIZE);
+        return ExcludeIds::pick($this->popularAnime()->select(['id', 'title', 'title_english', 'image_url']), $exclude, self::BLIND_RANK_SIZE);
     }
 
     /**
@@ -36,14 +36,17 @@ class ArcadeDeckService
         return ExcludeIds::pick($this->popularCharacters()->select(['id', 'name', 'image_url']), $exclude, self::BLIND_RANK_SIZE);
     }
 
-    /** @return Collection<int, Anime> */
-    public function chronoDrop(): Collection
+    /**
+     * @param  list<int>  $exclude  ids the player has already placed
+     * @return Collection<int, Anime>
+     */
+    public function chronoDrop(array $exclude = []): Collection
     {
-        return Anime::query()
-            ->whereNotNull('year')
-            ->inRandomOrder()
-            ->limit(self::CHRONO_DROP_SIZE)
-            ->get(['id', 'title', 'image_url', 'year', 'season']);
+        $query = Anime::query()
+            ->select(['id', 'title', 'title_english', 'image_url', 'year', 'season'])
+            ->whereNotNull('year');
+
+        return ExcludeIds::pick($query, $exclude, self::CHRONO_DROP_SIZE);
     }
 
     /**

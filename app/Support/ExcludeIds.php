@@ -12,20 +12,33 @@ final class ExcludeIds
     public const MAX = 200;
 
     /**
-     * Reads a comma-separated id list. Junk is dropped, duplicates are merged and
-     * only the newest MAX ids are kept (clients append the latest ones last).
+     * Reads a comma-separated string or an array of ids. Junk is dropped, duplicates are
+     * merged and only the newest MAX ids are kept (clients append the latest ones last).
      *
+     * @param  ?string  $type  also accept "<type>_<id>" tokens, e.g. charades card ids
      * @return list<int>
      */
-    public static function parse(mixed $raw): array
+    public static function parse(mixed $raw, ?string $type = null): array
     {
-        if (! is_string($raw) || $raw === '') {
+        if (is_string($raw)) {
+            $raw = explode(',', $raw);
+        }
+
+        if (! is_array($raw)) {
             return [];
         }
 
         $ids = [];
-        foreach (explode(',', $raw) as $part) {
-            $part = trim($part);
+        foreach ($raw as $part) {
+            if (! is_string($part) && ! is_int($part)) {
+                continue;
+            }
+
+            $part = trim((string) $part);
+
+            if ($type !== null && str_starts_with($part, "{$type}_")) {
+                $part = substr($part, strlen($type) + 1);
+            }
 
             if (ctype_digit($part) && (int) $part > 0) {
                 $ids[(int) $part] = true;
@@ -37,8 +50,8 @@ final class ExcludeIds
 
     /**
      * Random rows that are not excluded. If fewer than $limit are left (the player
-     * has seen most or all of the pool) the batch is topped up with excluded rows,
-     * so a long session never gets an empty response.
+     * has seen most or all of the pool) the batch is topped up with the excluded rows
+     * seen longest ago, so a long session never gets an empty response.
      *
      * @template TModel of Model
      *
@@ -60,7 +73,11 @@ final class ExcludeIds
             return $fresh;
         }
 
-        $fill = (clone $query)->whereIn($key, $exclude)->inRandomOrder()->limit($limit - $fresh->count())->get();
+        // At most MAX rows, so the oldest can be picked in PHP.
+        $age = array_flip($exclude);
+        $fill = (clone $query)->whereIn($key, $exclude)->get()
+            ->sortBy(fn (Model $row) => $age[$row->getKey()])
+            ->take($limit - $fresh->count());
 
         return $fresh->concat($fill);
     }

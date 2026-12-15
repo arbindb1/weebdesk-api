@@ -27,9 +27,9 @@ afterEach(fn () => Http::assertNothingSent());
 
 /* ---------------------------------------------------------------- shapes */
 
-const ANIME_SUMMARY = ['id', 'title', 'image_url'];
-const ANIME_FULL = ['id', 'title', 'title_english', 'image_url', 'type', 'episodes', 'score', 'year'];
-const CLASH_ANIME = ['id', 'title', 'image_url', 'value'];
+const ANIME_SUMMARY = ['id', 'title', 'title_english', 'title_japanese', 'title_romaji', 'image_url'];
+const ANIME_FULL = ['id', 'title', 'title_english', 'title_japanese', 'title_romaji', 'image_url', 'type', 'episodes', 'score', 'year'];
+const CLASH_ANIME = ['id', 'title', 'title_english', 'title_japanese', 'title_romaji', 'image_url', 'value'];
 const PUBLIC_USER = ['id', 'name'];
 const CHARACTER = ['id', 'name', 'image_url', 'anime'];
 const VOTE = ['value', 'upvotes_count', 'downvotes_count'];
@@ -53,8 +53,8 @@ function dailyDropShape(bool $finished): array
 function tierListShape(): array
 {
     return [
-        'id', 'title', 'description',
-        'items' => ['*' => ['tier', 'anime_id', 'title', 'image_url']],
+        'id', 'title', 'description', 'post_type', 'metadata',
+        'items' => ['*' => ['tier', 'anime_id', 'title', 'title_english', 'title_japanese', 'title_romaji', 'image_url']],
         'upvotes_count', 'downvotes_count', 'score', 'comments_count', 'my_vote',
         'user' => PUBLIC_USER,
         'created_at',
@@ -123,8 +123,6 @@ it('rejects every arcade route without a valid X-Guest-UUID', function (string $
     ['GET', '/api/v1/arcade/arena/bracket'],
     ['POST', '/api/v1/arcade/arena/vote'],
     ['POST', '/api/v1/arcade/arena/next-round'],
-    ['GET', '/api/v1/arcade/red-flag/characters'],
-    ['POST', '/api/v1/arcade/red-flag/scan'],
 ]);
 
 /* ------------------------------------------------------------ daily drop */
@@ -246,35 +244,6 @@ it('arcade/arena/next-round rejects an odd number of winners above one', functio
         ->assertUnprocessable()
         ->assertJsonValidationErrors('winner_ids');
 })->with([3, 5, 7]);
-
-/* -------------------------------------------------------------- red flag */
-
-it('arcade/red-flag/characters returns character cards', function () {
-    Character::factory()->count(5)->create();
-
-    $this->getJson('/api/v1/arcade/red-flag/characters', guest())
-        ->assertOk()
-        ->assertExactJsonStructure(['data' => ['*' => CHARACTER]]);
-});
-
-it('arcade/red-flag/scan keeps legacy fields and adds percentage + archetype', function () {
-    $ids = collect([['yandere'], [], [], [], []])
-        ->map(fn ($tags) => Character::factory()->create(['tags' => $tags])->id)
-        ->all();
-
-    $response = $this->postJson('/api/v1/arcade/red-flag/scan', ['character_ids' => $ids], guest())
-        ->assertOk()
-        ->assertExactJsonStructure(['data' => [
-            'total', 'average', 'percentage',
-            'archetype' => ['title', 'roast_copy', 'badge_color'],
-            'results' => ['*' => ['character' => CHARACTER, 'score', 'verdict', 'flags']],
-        ]]);
-
-    // `flags` is always a JSON object, including for characters with no tags.
-    foreach (json_decode($response->getContent())->data->results as $result) {
-        expect($result->flags)->toBeObject();
-    }
-});
 
 /* ------------------------------------------------------------ tier lists */
 

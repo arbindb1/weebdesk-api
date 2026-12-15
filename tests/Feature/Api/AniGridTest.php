@@ -206,7 +206,7 @@ it('accepts an anime that matches both constraints', function () {
         ->assertJsonPath('data.rarity_percent', 100)
         ->assertJsonPath('data.board.guesses_used', 1)
         ->assertJsonPath('data.board.guesses_left', 8)
-        ->assertJsonPath('data.board.cells.2.anime', ['id' => $fma->id, 'title' => $fma->title, 'image_url' => $fma->image_url])
+        ->assertJsonPath('data.board.cells.2.anime', ['id' => $fma->id, 'title' => $fma->title, 'title_english' => $fma->title_english ?: $fma->title, 'title_japanese' => $fma->title, 'title_romaji' => $fma->title, 'image_url' => $fma->image_url])
         ->assertJsonPath('data.board.cells.2.rarity_percent', 100);
 
     expect(AniGridPick::where(['cell_index' => 2, 'anime_id' => $fma->id])->value('picks_count'))->toBe(1);

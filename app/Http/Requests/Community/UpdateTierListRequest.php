@@ -2,12 +2,14 @@
 
 namespace App\Http\Requests\Community;
 
+use App\Http\Requests\Concerns\HasPostRules;
 use App\Models\TierList;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateTierListRequest extends FormRequest
 {
+    use HasPostRules;
+
     public function authorize(): bool
     {
         /** @var TierList $tierList */
@@ -19,12 +21,9 @@ class UpdateTierListRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return [
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:5000'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.tier' => ['required', Rule::in(config('tier_lists.tiers'))],
-            'items.*.anime_id' => ['required', 'integer', 'exists:anime,id'],
-        ];
+        /** @var TierList $tierList */
+        $tierList = $this->route('tierList');
+
+        return $this->postRules($tierList->post_type);
     }
 }

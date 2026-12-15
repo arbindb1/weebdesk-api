@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Anime;
+use App\Support\AnimeTitles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,7 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class AnimeSummaryResource extends JsonResource
 {
     /** Columns this resource reads; select only these. */
-    public const COLUMNS = ['id', 'title', 'image_url'];
+    public const COLUMNS = ['id', 'title', 'title_english', 'image_url'];
 
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
@@ -22,7 +23,10 @@ class AnimeSummaryResource extends JsonResource
         return [
             'id' => $this->id,
             'title' => $this->title,
+            ...AnimeTitles::for($this->resource),
             'image_url' => $this->image_url,
+            // Only set by the franchise-grouped search.
+            'aliases' => $this->whenHas('aliases'),
         ];
     }
 }

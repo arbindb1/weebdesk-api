@@ -15,11 +15,11 @@ it('returns lean anime objects to anyone, most popular first', function () {
     $this->getJson('/api/v1/tier-lists/anime-pool')
         ->assertOk()
         ->assertExactJsonStructure([
-            'data' => ['*' => ['id', 'title', 'image_url']],
+            'data' => ['*' => ['id', 'title', 'title_english', 'title_japanese', 'title_romaji', 'image_url']],
             'links' => ['first', 'last', 'prev', 'next'],
             'meta' => ['current_page', 'from', 'last_page', 'links' => ['*' => ['url', 'label', 'page', 'active']], 'path', 'per_page', 'to', 'total'],
         ])
-        ->assertJsonPath('data.0', ['id' => $popular->id, 'title' => $popular->title, 'image_url' => $popular->image_url])
+        ->assertJsonPath('data.0', ['id' => $popular->id, 'title' => $popular->title, 'title_english' => $popular->title_english ?: $popular->title, 'title_japanese' => $popular->title, 'title_romaji' => $popular->title, 'image_url' => $popular->image_url])
         ->assertJsonPath('data.1.id', $niche->id)
         ->assertJsonPath('meta.per_page', 50);
 });

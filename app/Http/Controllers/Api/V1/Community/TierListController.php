@@ -51,7 +51,8 @@ class TierListController extends Controller
 
     public function store(StoreTierListRequest $request): JsonResponse
     {
-        $tierList = $request->user()->tierLists()->create($request->validated());
+        // A shared result card has no tiers, but the column is not nullable.
+        $tierList = $request->user()->tierLists()->create($request->postData() + ['items' => []]);
 
         // A fresh model has no counter values until it is reloaded.
         return $this->resourceFor($tierList->refresh(), $request->user())->response()->setStatusCode(201);
@@ -59,7 +60,7 @@ class TierListController extends Controller
 
     public function update(UpdateTierListRequest $request, TierList $tierList): TierListResource
     {
-        $tierList->update($request->validated());
+        $tierList->update($request->postData());
 
         return $this->resourceFor($tierList, $request->user());
     }

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Anime;
 use App\Models\TierList;
+use App\Support\AnimeTitles;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -23,6 +24,9 @@ class TierListResource extends JsonResource
             'title' => $this->title,
             'description' => $this->description,
             'items' => $this->hydratedItems(),
+            'post_type' => $this->post_type,
+            // An empty map would be sent as [], which clients cannot read as an object.
+            'metadata' => $this->metadata ?: null,
             'upvotes_count' => $this->upvotes_count,
             'downvotes_count' => $this->downvotes_count,
             'score' => $this->upvotes_count - $this->downvotes_count,
@@ -33,7 +37,7 @@ class TierListResource extends JsonResource
         ];
     }
 
-    /** @return list<array{tier: string, anime_id: int, title: string|null, image_url: string|null}> */
+    /** @return list<array<string, mixed>> */
     private function hydratedItems(): array
     {
         /** @var Collection<int, Anime> $anime */
@@ -46,6 +50,7 @@ class TierListResource extends JsonResource
                 'tier' => $item['tier'],
                 'anime_id' => (int) $item['anime_id'],
                 'title' => $match?->title,
+                ...AnimeTitles::for($match),
                 'image_url' => $match?->image_url,
             ];
         }, $this->items);

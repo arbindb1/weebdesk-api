@@ -17,6 +17,8 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property string|null $description
  * @property list<array{tier: string, anime_id: int}> $items
+ * @property string $post_type
+ * @property array<string, mixed>|null $metadata
  * @property int $upvotes_count
  * @property int $downvotes_count
  * @property int $comments_count
@@ -27,11 +29,13 @@ class TierList extends Model
     /** @use HasFactory<TierListFactory> */
     use HasFactory, HasVotes;
 
+    public const POST_TYPES = ['standard', 'game_result', 'guild_license'];
+
     protected $guarded = [];
 
     protected function casts(): array
     {
-        return ['items' => 'array'];
+        return ['items' => 'array', 'metadata' => 'array'];
     }
 
     /**
@@ -49,7 +53,7 @@ class TierList extends Model
         }
 
         $anime = Anime::query()
-            ->select(['id', 'title', 'image_url'])
+            ->select(['id', 'title', 'title_english', 'image_url'])
             ->whereIn('id', array_unique($ids))
             ->get()
             ->keyBy('id');

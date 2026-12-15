@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Anime;
+use App\Support\AnimeTitles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,7 +16,7 @@ class AnimeResource extends JsonResource
         return [
             'id' => $this->id,
             'title' => $this->title,
-            'title_english' => $this->title_english,
+            ...AnimeTitles::for($this->resource),
             'image_url' => $this->image_url,
             'type' => $this->type,
             'episodes' => $this->episodes,

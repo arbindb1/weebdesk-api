@@ -21,6 +21,7 @@ class PosterSnipeService
         private DailyAttemptService $attempts,
         private DailyDropService $drops,
         private PosterSnipeHintService $hints,
+        private AnimeFranchiseService $franchises,
     ) {}
 
     /**
@@ -43,8 +44,8 @@ class PosterSnipeService
         $attempt = $this->attempt($guestUuid, $round, $exclude);
         $anime = Anime::query()->findOrFail($attempt['target_id']);
 
-        // Same title matching as Daily Drop: romaji or English, ignoring punctuation.
-        $correct = $this->drops->guess($anime, $guess);
+        // Its own romaji or English title, or the series it is a season or movie of.
+        $correct = $this->drops->guess($anime, $guess) || $this->franchises->sameFranchise($anime, $guess);
         $attempt = $this->attempts->record($attempt, $correct);
 
         return ['correct' => $correct] + $this->state($attempt, $anime, $round);

@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\Anime;
 use App\Models\Character;
-use App\Services\RedFlagScorer;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -73,7 +72,7 @@ class BulkSyncAnime extends Command
 
     private int $failedPages = 0;
 
-    public function handle(RedFlagScorer $scorer): int
+    public function handle(): int
     {
         $pages = max(1, (int) $this->option('pages'));
         $chars = max(1, (int) $this->option('characters-per-anime'));
@@ -95,7 +94,7 @@ class BulkSyncAnime extends Command
             }
 
             foreach ($data['media'] ?? [] as $media) {
-                $this->syncAnime($media, $scorer);
+                $this->syncAnime($media);
             }
 
             $lastPage = $page;
@@ -170,7 +169,7 @@ class BulkSyncAnime extends Command
     }
 
     /** @param  array<string, mixed>  $m */
-    private function syncAnime(array $m, RedFlagScorer $scorer): void
+    private function syncAnime(array $m): void
     {
         $title = $m['title']['romaji'] ?? $m['title']['english'] ?? null;
         $image = $m['coverImage']['extraLarge'] ?? $m['coverImage']['large'] ?? null;
@@ -201,7 +200,7 @@ class BulkSyncAnime extends Command
         $top = null;
 
         foreach ($m['characters']['edges'] ?? [] as $edge) {
-            $character = $this->syncCharacter($anime, $edge, $scorer);
+            $character = $this->syncCharacter($anime, $edge);
             $top ??= $character?->name;
         }
 
@@ -211,7 +210,7 @@ class BulkSyncAnime extends Command
     }
 
     /** @param  array<string, mixed>  $edge */
-    private function syncCharacter(Anime $anime, array $edge, RedFlagScorer $scorer): ?Character
+    private function syncCharacter(Anime $anime, array $edge): ?Character
     {
         $node = $edge['node'] ?? [];
         $image = $node['image']['large'] ?? null;
@@ -231,9 +230,6 @@ class BulkSyncAnime extends Command
             'favorites' => $node['favourites'] ?? 0,
         ]);
 
-        if ($character->tags === null) {
-            $character->tags = $scorer->extractTags($node['description'] ?? null);
-        }
 
         $character->save();
         $this->characterCount++;

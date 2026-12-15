@@ -47,9 +47,11 @@ test('single-type decks return only that type, preferring English titles', funct
     expect(charadeCards('?deck=popular_anime'))->toBe([[
         'id' => "anime_{$anime->id}", 'type' => 'anime', 'label' => 'Attack on Titan',
         'subtitle' => '2013 • TV', 'image_url' => $anime->image_url,
+        'title_english' => 'Attack on Titan', 'title_japanese' => 'Shingeki no Kyojin', 'title_romaji' => 'Shingeki no Kyojin',
     ]])->and(charadeCards('?deck=iconic_characters'))->toBe([[
         'id' => "character_{$character->id}", 'type' => 'character', 'label' => 'Levi Ackerman',
         'subtitle' => 'Attack on Titan', 'image_url' => $character->image_url,
+        'title_english' => 'Attack on Titan', 'title_japanese' => 'Shingeki no Kyojin', 'title_romaji' => 'Shingeki no Kyojin',
     ]]);
 });
 

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Anime;
 use App\Models\Character;
+use App\Support\AnimeTitles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -26,6 +27,8 @@ class CharadeCardResource extends JsonResource
             'label' => $card instanceof Character ? $card->name : $this->title($card),
             'subtitle' => $card instanceof Character ? $this->title($card->anime) : $this->details($card),
             'image_url' => $card->image_url,
+            // For a character card these name the source anime.
+            ...AnimeTitles::for($card instanceof Character ? $card->anime : $card),
         ];
     }
 

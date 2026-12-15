@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Anime;
+use App\Support\AnimeTitles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,6 +21,7 @@ class ClashAnimeResource extends JsonResource
         return [
             'id' => $this->id,
             'title' => $this->title,
+            ...AnimeTitles::for($this->resource),
             'image_url' => $this->image_url,
             'value' => $this->revealed ? $this->{$this->stat} : null,
         ];

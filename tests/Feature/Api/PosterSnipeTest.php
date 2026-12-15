@@ -20,7 +20,7 @@ beforeEach(function () {
 
 afterEach(fn () => Http::assertNothingSent());
 
-const SNIPE_ANIME = ['id', 'title', 'title_english', 'image_url', 'type', 'episodes', 'score', 'year'];
+const SNIPE_ANIME = ['id', 'title', 'title_english', 'title_japanese', 'title_romaji', 'image_url', 'type', 'episodes', 'score', 'year'];
 
 function snipeTarget(): Anime
 {
@@ -216,8 +216,8 @@ it('poster-snipe catalog lists titles and aliases without images or answer flags
     $this->getJson('/api/v1/arcade/poster-snipe/catalog', guest())
         ->assertOk()
         ->assertExactJson(['data' => [
-            ['id' => $plain->id, 'title' => 'Mushishi', 'aliases' => []],
-            ['id' => $titan->id, 'title' => 'Shingeki no Kyojin', 'aliases' => ['Attack on Titan', 'AoT', 'SnK']],
+            ['id' => $plain->id, 'title' => 'Mushishi', 'title_english' => 'Mushishi', 'title_japanese' => 'Mushishi', 'title_romaji' => 'Mushishi', 'aliases' => []],
+            ['id' => $titan->id, 'title' => 'Shingeki no Kyojin', 'title_english' => 'Attack on Titan', 'title_japanese' => 'Shingeki no Kyojin', 'title_romaji' => 'Shingeki no Kyojin', 'aliases' => ['Attack on Titan', 'AoT', 'SnK']],
         ]]);
 });
 

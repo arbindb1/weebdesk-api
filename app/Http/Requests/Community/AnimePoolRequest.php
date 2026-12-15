@@ -16,6 +16,8 @@ class AnimePoolRequest extends FormRequest
     {
         return [
             'q' => ['nullable', 'string', 'max:100'],
+            'group' => ['nullable', 'in:franchise'],
+            'page' => ['nullable', 'integer', 'min:1'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];
     }

@@ -15,9 +15,7 @@ use App\Http\Controllers\Api\V1\Arcade\ImposterController;
 use App\Http\Controllers\Api\V1\Arcade\KeepBenchCutController;
 use App\Http\Controllers\Api\V1\Arcade\MalClashController;
 use App\Http\Controllers\Api\V1\Arcade\PosterSnipeController;
-use App\Http\Controllers\Api\V1\Arcade\RedFlagController;
 use App\Http\Controllers\Api\V1\Arcade\SquadAuctionController;
-use App\Http\Controllers\Api\V1\Arcade\TruckKunController;
 use App\Http\Controllers\Api\V1\Arcade\WouldYouRatherController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Community\AnimePoolController;
@@ -26,6 +24,7 @@ use App\Http\Controllers\Api\V1\Community\TierListController;
 use App\Http\Controllers\Api\V1\PassAndPlay\CharadesController;
 use App\Http\Controllers\Api\V1\PassAndPlay\PassTheBombController;
 use App\Http\Controllers\Api\V1\PassAndPlay\WeebFeudController;
+use App\Http\Controllers\Api\V1\ProgressionController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -40,8 +39,6 @@ Route::prefix('v1')->group(function () {
         Route::get('mal-clash', [MalClashController::class, 'batch']);
         Route::post('mal-clash/guess', [MalClashController::class, 'guess']);
 
-        Route::get('red-flag/characters', [RedFlagController::class, 'characters']);
-        Route::post('red-flag/scan', [RedFlagController::class, 'scan']);
 
         Route::get('daily-drop', [DailyDropController::class, 'show']);
         Route::post('daily-drop/guess', [DailyDropController::class, 'guess']);
@@ -78,7 +75,6 @@ Route::prefix('v1')->group(function () {
         Route::post('would-you-rather/vote', [WouldYouRatherController::class, 'vote']);
 
         Route::get('gatekeeper/deck', [GatekeeperController::class, 'deck']);
-        Route::get('truck-kun/pool', [TruckKunController::class, 'pool']);
 
         Route::prefix('squad-auction/rooms')->group(function () {
             Route::post('/', [SquadAuctionController::class, 'store']);
@@ -112,6 +108,12 @@ Route::prefix('v1')->group(function () {
         Route::get('bomb/prompts', [PassTheBombController::class, 'index']);
         Route::get('charades/cards', [CharadesController::class, 'cards']);
         Route::get('weeb-feud/questions', [WeebFeudController::class, 'index']);
+    });
+
+    // XP, levels, coins and streaks — guest-identified, rewards computed server-side.
+    Route::prefix('progression')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
+        Route::get('me', [ProgressionController::class, 'me']);
+        Route::post('record-match', [ProgressionController::class, 'recordMatch']);
     });
 
     // Audio players can't send X-Guest-UUID; the signed URL is the credential.

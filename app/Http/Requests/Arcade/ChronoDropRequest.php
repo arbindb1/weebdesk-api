@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests\Arcade;
 
+use App\Http\Requests\Concerns\HasExcludeIds;
 use Illuminate\Foundation\Http\FormRequest;
 
-class RedFlagScanRequest extends FormRequest
+class ChronoDropRequest extends FormRequest
 {
+    use HasExcludeIds;
+
     public function authorize(): bool
     {
         return true;
@@ -14,11 +17,8 @@ class RedFlagScanRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $size = (int) config('redflags.characters_per_scan');
-
         return [
-            'character_ids' => ['required', 'array', "size:$size"],
-            'character_ids.*' => ['integer', 'distinct', 'exists:characters,id'],
+            'exclude_ids' => $this->excludeIdsRules(),
         ];
     }
 }

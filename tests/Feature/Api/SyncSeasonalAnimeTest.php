@@ -62,14 +62,12 @@ it('syncs seasonal and top anime without duplicating overlaps', function () {
     expect($overlap->is_seasonal)->toBeTrue()->and($overlap->is_top)->toBeTrue();
 });
 
-it('syncs characters and derives red-flag tags', function () {
+it('syncs characters', function () {
     fakeJikan();
 
     $this->artisan('anime:sync', ['--delay' => 0, '--characters' => 1, '--top' => 2])->assertSuccessful();
 
-    $character = Character::where('mal_id', 100)->first();
-    expect($character)->not->toBeNull()
-        ->and($character->tags)->toContain('yandere', 'stalker', 'violent');
+    expect(Character::where('mal_id', 100)->exists())->toBeTrue();
 });
 
 it('is idempotent across repeated runs', function () {

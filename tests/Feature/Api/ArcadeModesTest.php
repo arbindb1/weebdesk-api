@@ -52,7 +52,7 @@ it('blind-rank returns 5 distinct lean anime by default', function () {
 
     $response = $this->getJson('/api/v1/arcade/blind-rank', guest())
         ->assertOk()
-        ->assertExactJsonStructure(['data' => ['*' => ['id', 'title', 'image_url']]])
+        ->assertExactJsonStructure(['data' => ['*' => ['id', 'title', 'title_english', 'title_japanese', 'title_romaji', 'image_url']]])
         ->assertJsonCount(5, 'data');
 
     expect(array_unique($response->json('data.*.id')))->toHaveCount(5);
@@ -82,7 +82,7 @@ it('chrono-drop returns 25 anime that all have a year', function () {
 
     $response = $this->getJson('/api/v1/arcade/chrono-drop', guest())
         ->assertOk()
-        ->assertExactJsonStructure(['data' => ['*' => ['id', 'title', 'image_url', 'year', 'season']]])
+        ->assertExactJsonStructure(['data' => ['*' => ['id', 'title', 'title_english', 'title_japanese', 'title_romaji', 'image_url', 'year', 'season']]])
         ->assertJsonCount(25, 'data')
         ->assertJsonPath('data.0.season', null);
 

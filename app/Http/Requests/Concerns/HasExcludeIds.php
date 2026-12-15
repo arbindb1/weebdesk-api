@@ -3,14 +3,21 @@
 namespace App\Http\Requests\Concerns;
 
 use App\Support\ExcludeIds;
+use Closure;
 
-/** Optional `exclude_ids=12,45,89` for endless modes (at most ExcludeIds::MAX ids are used). */
+/** Optional `exclude_ids=12,45,89` (or `exclude_ids[]=12`) for endless modes; ExcludeIds::MAX are used. */
 trait HasExcludeIds
 {
-    /** @return list<string> */
+    /** @return list<mixed> */
     protected function excludeIdsRules(): array
     {
-        return ['sometimes', 'nullable', 'string', 'max:3000'];
+        return ['sometimes', 'nullable', function (string $attribute, mixed $value, Closure $fail): void {
+            $valid = is_string($value) ? strlen($value) <= 5000 : is_array($value) && count($value) <= 1000;
+
+            if (! $valid) {
+                $fail("The {$attribute} field must be a comma-separated string or an array of ids.");
+            }
+        }];
     }
 
     /** @return list<int> */

@@ -17,7 +17,6 @@ use Database\Seeders\Data\AuctionData;
 use Database\Seeders\Data\BlitzData;
 use Database\Seeders\Data\GuessWhoData;
 use Database\Seeders\Data\KbcData;
-use Database\Seeders\Data\RedFlagData;
 use Database\Seeders\Data\WyrData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -40,7 +39,6 @@ function megaSyncCharacters(): void
     $names = collect(KbcData::all())->flatMap(fn (array $trio) => $trio[1])
         ->merge(array_column(AuctionData::all(), 0))
         ->merge(array_column(GuessWhoData::all(), 0))
-        ->merge(array_column(RedFlagData::all(), 0))
         ->unique();
 
     foreach ($names as $name) {
@@ -178,16 +176,6 @@ test('synced images replace unlinked ones and a seeder re-run keeps them', funct
     expect($sasuke->fresh()->image_url)->toBe('https://img.test/sasuke-uchiha.jpg');
 });
 
-test('red flag tags are merged into synced characters without losing existing ones', function () {
-    megaSyncCharacters();
-    Character::where('name', 'Light Yagami')->update(['tags' => ['jealous']]);
-
-    $this->seed(ArcadeMegaSeeder::class);
-
-    $light = Character::where('name', 'Light Yagami')->firstOrFail();
-    expect($light->tags)->toContain('jealous', 'manipulative', 'pathological_liar', 'violent');
-});
-
 test('exclude_ids parsing drops junk and keeps the newest 200', function () {
     expect(ExcludeIds::parse('1,2,x,-3,2, 4,0,'))->toBe([1, 2, 4])
         ->and(ExcludeIds::parse(null))->toBe([])
@@ -213,7 +201,7 @@ test('would you rather skips excluded prompts and falls back when all are exclud
     $this->getJson('/api/v1/arcade/would-you-rather?exclude_ids='.$all->implode(','), guest())
         ->assertOk()->assertJsonCount(20, 'data');
 
-    $this->getJson('/api/v1/arcade/would-you-rather?exclude_ids[]=1', guest())->assertJsonValidationErrors('exclude_ids');
+    $this->getJson('/api/v1/arcade/would-you-rather?exclude_ids[]=1', guest())->assertOk()->assertJsonCount(20, 'data');
 });
 
 test('keep bench cut skips excluded trios and falls back when all are excluded', function () {
