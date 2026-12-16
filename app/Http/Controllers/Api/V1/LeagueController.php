@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LeagueParticipant;
 use App\Models\PlayerProgression;
 use App\Services\LeagueService;
+use App\Services\MascotWardrobeService;
 use App\Services\ProgressionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class LeagueController extends Controller
     public function __construct(
         private readonly LeagueService $leagues,
         private readonly ProgressionService $progression,
+        private readonly MascotWardrobeService $wardrobe,
     ) {}
 
     public function current(Request $request): JsonResponse
@@ -27,6 +29,8 @@ class LeagueController extends Controller
         $season = $me->season;
 
         $standings = $this->leagues->standings($group);
+        // Loaded here, not in standings(): settlement does not need mascots.
+        $standings->load('progression.mascotLoadouts.item');
         $zones = $this->leagues->zones($group->tier, $standings->count());
 
         $leaderboard = $standings->values()->map(fn (LeagueParticipant $p, int $i) => [
@@ -37,6 +41,7 @@ class LeagueController extends Controller
             'weekly_xp' => $p->weekly_xp,
             'zone' => $this->leagues->zoneFor($i + 1, $p->weekly_xp, $zones),
             'is_me' => $p->id === $me->id,
+            'mascot_loadout' => $this->wardrobe->compactLoadout($p->progression),
         ]);
         $mine = $leaderboard->firstWhere('is_me', true);
         $unclaimed = $this->leagues->latestUnclaimed($player);

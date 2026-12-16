@@ -18,4 +18,14 @@ class PlayerProgression extends Model
     {
         return $this->hasMany(XpTransaction::class);
     }
+
+    public function mascotUnlocks(): HasMany
+    {
+        return $this->hasMany(PlayerMascotUnlock::class);
+    }
+
+    public function mascotLoadouts(): HasMany
+    {
+        return $this->hasMany(PlayerMascotLoadout::class);
+    }
 }
