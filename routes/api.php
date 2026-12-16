@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Community\AnimePoolController;
 use App\Http\Controllers\Api\V1\Community\CommentController;
 use App\Http\Controllers\Api\V1\Community\TierListController;
+use App\Http\Controllers\Api\V1\LeagueController;
 use App\Http\Controllers\Api\V1\PassAndPlay\CharadesController;
 use App\Http\Controllers\Api\V1\PassAndPlay\PassTheBombController;
 use App\Http\Controllers\Api\V1\PassAndPlay\WeebFeudController;
@@ -114,6 +115,12 @@ Route::prefix('v1')->group(function () {
     Route::prefix('progression')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
         Route::get('me', [ProgressionController::class, 'me']);
         Route::post('record-match', [ProgressionController::class, 'recordMatch']);
+    });
+
+    Route::prefix('leagues')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
+        Route::get('current', [LeagueController::class, 'current']);
+        Route::post('claim-reward', [LeagueController::class, 'claimReward']);
+        Route::get('history', [LeagueController::class, 'history']);
     });
 
     // Audio players can't send X-Guest-UUID; the signed URL is the credential.

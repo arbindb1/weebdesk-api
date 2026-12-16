@@ -13,6 +13,8 @@ class ProgressionService
 
     public const MAX_MATCH_COINS = 50;
 
+    public function __construct(private readonly LeagueService $leagues) {}
+
     private const RANKS = [
         50 => 'Monarch', 35 => 'S-Rank', 25 => 'A-Rank',
         17 => 'B-Rank', 10 => 'C-Rank', 5 => 'D-Rank', 1 => 'E-Rank',
@@ -95,6 +97,8 @@ class ProgressionService
         // Keys are client-chosen: scope them per player, then hash to fit the column.
         $key = hash('sha256', $base->id.':'.$match['idempotency_key']);
 
+        $this->leagues->settlePendingFor($base);
+
         return DB::transaction(function () use ($base, $match, $key) {
             $p = PlayerProgression::query()->lockForUpdate()->findOrFail($base->id);
 
@@ -141,6 +145,8 @@ class ProgressionService
                     'streak_bonus_xp' => $streakXp,
                 ],
             ]);
+
+            $this->leagues->addWeeklyXp($p, $xp);
 
             return [
                 'duplicate' => false,

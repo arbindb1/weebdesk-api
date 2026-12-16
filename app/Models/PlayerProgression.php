@@ -11,7 +11,7 @@ class PlayerProgression extends Model
 
     protected function casts(): array
     {
-        return ['last_played_date' => 'date'];
+        return ['last_played_date' => 'date', 'league_tier' => 'integer'];
     }
 
     public function transactions(): HasMany
