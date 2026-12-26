@@ -15,7 +15,7 @@ class PosterSnipeService
     private const GAME = 'poster-snipe';
 
     /** MyAnimeList and AniList URLs served when a show has no poster. */
-    private const NO_IMAGE_PATTERNS = ['%questionmark%', '%qm_50%', '%apple-touch-icon%', '%/cover/%/default.jpg'];
+    public const NO_IMAGE_PATTERNS = ['%questionmark%', '%qm_50%', '%apple-touch-icon%', '%/cover/%/default.jpg'];
 
     public function __construct(
         private DailyAttemptService $attempts,

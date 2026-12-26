@@ -3,6 +3,7 @@
 use App\Events\Multiplayer\MatchFound;
 use App\Events\Multiplayer\RoomStateChanged;
 use App\Events\Multiplayer\RoomUpdated;
+use App\Models\Anime;
 use App\Models\GameRoom;
 use App\Models\MatchmakingTicket;
 use App\Models\PlayerProgression;
@@ -115,6 +116,7 @@ test('broadcast-auth signs only own player channel and joined rooms', function (
 });
 
 test('ranked matchmaking pairs players inside the elo window and widens over time', function () {
+    Anime::factory()->count(10)->create(); // poster_snipe_1v1 rooms pre-build their deck
     Event::fake([MatchFound::class, RoomUpdated::class]);
     [$ah, $a] = mpGuest(1000);
     [$bh, $b] = mpGuest(1100);

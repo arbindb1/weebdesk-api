@@ -20,7 +20,11 @@ class MatchmakingService
 
     public const TICKET_TTL_MINUTES = 2;
 
-    public function __construct(private readonly MultiplayerRoomService $rooms) {}
+    public function __construct(
+        private readonly MultiplayerRoomService $rooms,
+        private readonly PosterSnipeMatchService $posterSnipe,
+        private readonly AnimeBlitzMatchService $animeBlitz,
+    ) {}
 
     /** @return array<string, mixed> */
     public function joinQueue(PlayerProgression $player, string $gameType): array
@@ -97,6 +101,11 @@ class MatchmakingService
             // The longer-waiting player hosts the room.
             [$first, $second] = $opponent->id < $mine->id ? [$opponentPlayer, $player] : [$player, $opponentPlayer];
             $room = $this->rooms->createMatchedRoom($first, $second, $mine->game_type);
+            if ($room->game_type === PosterSnipeMatchService::GAME_TYPE) {
+                $this->posterSnipe->initializeMatch($room);
+            } elseif ($room->game_type === AnimeBlitzMatchService::GAME_TYPE) {
+                $this->animeBlitz->initializeMatch($room);
+            }
 
             foreach ([$mine, $opponent] as $t) {
                 $t->update(['status' => 'matched', 'matched_room_id' => $room->id]);

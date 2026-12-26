@@ -156,6 +156,11 @@ class MultiplayerRoomService
                 abort(422, 'Every player must be ready before starting.');
             }
             $room->update(['status' => 'countdown', 'started_at' => Carbon::now()]);
+            if ($room->game_type === PosterSnipeMatchService::GAME_TYPE) {
+                app(PosterSnipeMatchService::class)->initializeMatch($room);
+            } elseif ($room->game_type === AnimeBlitzMatchService::GAME_TYPE) {
+                app(AnimeBlitzMatchService::class)->initializeMatch($room);
+            }
 
             return $room;
         });

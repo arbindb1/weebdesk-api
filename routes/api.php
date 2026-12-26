@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AnimeBlitzPvpController;
 use App\Http\Controllers\Api\V1\Arcade\AniGridController;
 use App\Http\Controllers\Api\V1\Arcade\ArenaController;
 use App\Http\Controllers\Api\V1\Arcade\BlindRankController;
@@ -28,6 +29,7 @@ use App\Http\Controllers\Api\V1\Multiplayer\MultiplayerController;
 use App\Http\Controllers\Api\V1\PassAndPlay\CharadesController;
 use App\Http\Controllers\Api\V1\PassAndPlay\PassTheBombController;
 use App\Http\Controllers\Api\V1\PassAndPlay\WeebFeudController;
+use App\Http\Controllers\Api\V1\PosterSnipePvpController;
 use App\Http\Controllers\Api\V1\ProgressionController;
 use Illuminate\Support\Facades\Route;
 
@@ -140,6 +142,16 @@ Route::prefix('v1')->group(function () {
         Route::post('rooms/{code}/ready', [MultiplayerController::class, 'ready']);
         Route::post('rooms/{code}/leave', [MultiplayerController::class, 'leave']);
         Route::post('rooms/{code}/start', [MultiplayerController::class, 'start']);
+
+        Route::get('rooms/{code}/poster-snipe/state', [PosterSnipePvpController::class, 'state']);
+        Route::post('rooms/{code}/poster-snipe/answer', [PosterSnipePvpController::class, 'answer']);
+        Route::post('rooms/{code}/poster-snipe/tick', [PosterSnipePvpController::class, 'tick']);
+        Route::post('rooms/{code}/poster-snipe/forfeit', [PosterSnipePvpController::class, 'forfeit']);
+
+        Route::get('rooms/{code}/anime-blitz/state', [AnimeBlitzPvpController::class, 'state']);
+        Route::post('rooms/{code}/anime-blitz/answer', [AnimeBlitzPvpController::class, 'answer']);
+        Route::post('rooms/{code}/anime-blitz/tick', [AnimeBlitzPvpController::class, 'tick']);
+        Route::post('rooms/{code}/anime-blitz/forfeit', [AnimeBlitzPvpController::class, 'forfeit']);
 
         Route::post('queue/join', [MultiplayerController::class, 'joinQueue']);
         Route::delete('queue/leave', [MultiplayerController::class, 'leaveQueue']);
