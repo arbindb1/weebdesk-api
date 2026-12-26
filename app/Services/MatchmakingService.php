@@ -25,6 +25,7 @@ class MatchmakingService
         private readonly PosterSnipeMatchService $posterSnipe,
         private readonly AnimeBlitzMatchService $animeBlitz,
         private readonly AnimeChainMatchService $animeChain,
+        private readonly AnimeTicTacToeMatchService $ticTacToe,
     ) {}
 
     /** @return array<string, mixed> */
@@ -108,6 +109,8 @@ class MatchmakingService
                 $this->animeBlitz->initializeMatch($room);
             } elseif ($room->game_type === AnimeChainMatchService::GAME_TYPE) {
                 $this->animeChain->initializeMatch($room);
+            } elseif ($room->game_type === AnimeTicTacToeMatchService::GAME_TYPE) {
+                $this->ticTacToe->initializeMatch($room);
             }
 
             foreach ([$mine, $opponent] as $t) {

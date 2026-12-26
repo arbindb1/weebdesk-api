@@ -38,7 +38,7 @@ test('private room lifecycle: create, join, ready, start, host migration, cancel
     [$hh, $host] = mpGuest();
     [$gh, $guest] = mpGuest();
 
-    $res = $this->postJson('/api/v1/multiplayer/rooms', ['game_type' => 'tic_tac_toe', 'mode' => 'pvp_1v1'], $hh)
+    $res = $this->postJson('/api/v1/multiplayer/rooms', ['game_type' => 'the_floor', 'mode' => 'pvp_1v1'], $hh)
         ->assertCreated()
         ->assertJsonPath('data.status', 'waiting')
         ->assertJsonPath('data.is_host', true)
@@ -100,7 +100,7 @@ test('broadcast-auth signs only own player channel and joined rooms', function (
     config(['reverb.apps.apps.0.key' => 'test-key', 'reverb.apps.apps.0.secret' => 'test-secret']);
     [$ah, $a] = mpGuest();
     [$bh, $b] = mpGuest();
-    $code = $this->postJson('/api/v1/multiplayer/rooms', ['game_type' => 'tic_tac_toe', 'mode' => 'pvp_1v1'], $ah)->json('data.code');
+    $code = $this->postJson('/api/v1/multiplayer/rooms', ['game_type' => 'the_floor', 'mode' => 'pvp_1v1'], $ah)->json('data.code');
 
     $auth = fn (array $h, string $channel) => $this->postJson('/api/v1/multiplayer/broadcast-auth', ['socket_id' => '123.456', 'channel_name' => $channel], $h);
 

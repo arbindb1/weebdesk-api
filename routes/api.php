@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AnimeBlitzPvpController;
 use App\Http\Controllers\Api\V1\AnimeChainPvpController;
+use App\Http\Controllers\Api\V1\AnimeTicTacToePvpController;
 use App\Http\Controllers\Api\V1\Arcade\AniGridController;
 use App\Http\Controllers\Api\V1\Arcade\ArenaController;
 use App\Http\Controllers\Api\V1\Arcade\BlindRankController;
@@ -159,6 +160,12 @@ Route::prefix('v1')->group(function () {
         Route::post('rooms/{code}/anime-chain/submit', [AnimeChainPvpController::class, 'submit']);
         Route::post('rooms/{code}/anime-chain/tick', [AnimeChainPvpController::class, 'tick']);
         Route::post('rooms/{code}/anime-chain/forfeit', [AnimeChainPvpController::class, 'forfeit']);
+
+        Route::get('rooms/{code}/tic-tac-toe/state', [AnimeTicTacToePvpController::class, 'state']);
+        Route::get('rooms/{code}/tic-tac-toe/suggest', [AnimeTicTacToePvpController::class, 'suggest']);
+        Route::post('rooms/{code}/tic-tac-toe/move', [AnimeTicTacToePvpController::class, 'move']);
+        Route::post('rooms/{code}/tic-tac-toe/tick', [AnimeTicTacToePvpController::class, 'tick']);
+        Route::post('rooms/{code}/tic-tac-toe/forfeit', [AnimeTicTacToePvpController::class, 'forfeit']);
 
         Route::post('queue/join', [MultiplayerController::class, 'joinQueue']);
         Route::delete('queue/leave', [MultiplayerController::class, 'leaveQueue']);

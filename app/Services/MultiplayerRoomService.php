@@ -162,6 +162,8 @@ class MultiplayerRoomService
                 app(AnimeBlitzMatchService::class)->initializeMatch($room);
             } elseif ($room->game_type === AnimeChainMatchService::GAME_TYPE) {
                 app(AnimeChainMatchService::class)->initializeMatch($room);
+            } elseif ($room->game_type === AnimeTicTacToeMatchService::GAME_TYPE) {
+                app(AnimeTicTacToeMatchService::class)->initializeMatch($room);
             }
 
             return $room;
