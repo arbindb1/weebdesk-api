@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\Community\TierListController;
 use App\Http\Controllers\Api\V1\LeagueController;
 use App\Http\Controllers\Api\V1\MascotWardrobeController;
 use App\Http\Controllers\Api\V1\MatchHistoryController;
+use App\Http\Controllers\Api\V1\Multiplayer\MultiplayerController;
 use App\Http\Controllers\Api\V1\PassAndPlay\CharadesController;
 use App\Http\Controllers\Api\V1\PassAndPlay\PassTheBombController;
 use App\Http\Controllers\Api\V1\PassAndPlay\WeebFeudController;
@@ -41,7 +42,6 @@ Route::prefix('v1')->group(function () {
     Route::prefix('arcade')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
         Route::get('mal-clash', [MalClashController::class, 'batch']);
         Route::post('mal-clash/guess', [MalClashController::class, 'guess']);
-
 
         Route::get('daily-drop', [DailyDropController::class, 'show']);
         Route::post('daily-drop/guess', [DailyDropController::class, 'guess']);
@@ -129,6 +129,21 @@ Route::prefix('v1')->group(function () {
         Route::get('matches/history', [MatchHistoryController::class, 'history']);
         Route::get('matches/stats', [MatchHistoryController::class, 'stats']);
         Route::get('leaderboard/elo', [MatchHistoryController::class, 'eloLeaderboard']);
+    });
+
+    Route::prefix('multiplayer')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
+        Route::post('broadcast-auth', [MultiplayerController::class, 'broadcastAuth']);
+
+        Route::post('rooms', [MultiplayerController::class, 'store']);
+        Route::get('rooms/{code}', [MultiplayerController::class, 'show']);
+        Route::post('rooms/{code}/join', [MultiplayerController::class, 'join']);
+        Route::post('rooms/{code}/ready', [MultiplayerController::class, 'ready']);
+        Route::post('rooms/{code}/leave', [MultiplayerController::class, 'leave']);
+        Route::post('rooms/{code}/start', [MultiplayerController::class, 'start']);
+
+        Route::post('queue/join', [MultiplayerController::class, 'joinQueue']);
+        Route::delete('queue/leave', [MultiplayerController::class, 'leaveQueue']);
+        Route::get('queue/status', [MultiplayerController::class, 'queueStatus']);
     });
 
     Route::prefix('mascot')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {

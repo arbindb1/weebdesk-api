@@ -10,3 +10,5 @@ Artisan::command('inspire', function () {
 
 // Hourly and idempotent: a missed Monday tick is picked up by the next one.
 Schedule::command('leagues:settle-week')->hourly();
+
+Schedule::command('multiplayer:cleanup-stale')->everyFiveMinutes();

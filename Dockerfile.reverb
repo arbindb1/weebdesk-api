@@ -1,0 +1,16 @@
+# Lightweight Reverb (WebSocket) image: same PHP 8.3 + extensions as the main
+# Dockerfile (serversideup/php), but the CLI variant, so no Nginx/PHP-FPM and no Node/Vite.
+FROM serversideup/php:8.3-cli
+
+WORKDIR /var/www/html
+
+# Install Composer dependencies (cached layer), then finalize autoloader with app code
+COPY --chown=www-data:www-data composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --no-autoloader --no-scripts
+
+COPY --chown=www-data:www-data . /var/www/html
+RUN composer dump-autoload --no-dev --optimize
+
+EXPOSE 8080
+
+CMD ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
