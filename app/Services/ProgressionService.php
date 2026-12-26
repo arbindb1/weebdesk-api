@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\MatchRecord;
 use App\Models\PlayerProgression;
 use App\Models\XpTransaction;
 use Illuminate\Support\Carbon;
@@ -84,6 +85,10 @@ class ProgressionService
             'longest_streak' => $p->longest_streak,
             'games_played' => $p->games_played,
             'games_won' => $p->games_won,
+            'peak_elo' => (int) $p->peak_elo,
+            'ranked_matches_played' => (int) $p->ranked_matches_played,
+            'ranked_wins' => (int) $p->ranked_wins,
+            'elo_bracket' => app(EloRatingService::class)->bracketForElo((int) $p->elo_rating),
         ];
     }
 
@@ -106,62 +111,107 @@ class ProgressionService
                 return ['duplicate' => true, 'awarded' => null, 'progression' => $this->snapshot($p)];
             }
 
-            $reward = self::matchReward($match['won'], $match['score'], $match['rounds_played']);
-            $streakXp = $streakCoins = 0;
-            $today = Carbon::now('UTC')->toDateString();
-            $last = $p->last_played_date?->toDateString();
-
-            if ($last !== $today) {
-                $yesterday = Carbon::now('UTC')->subDay()->toDateString();
-                $p->current_streak = $last === $yesterday ? $p->current_streak + 1 : 1;
-                $p->longest_streak = max($p->longest_streak, $p->current_streak);
-                $p->last_played_date = $today;
-                $streakXp = $last === $yesterday ? min(25 + $p->current_streak * 5, 100) : 25;
-                $streakCoins = 10;
-            }
-
-            $xp = $reward['xp'] + $streakXp;
-            $coins = $reward['coins'] + $streakCoins;
-            $prevLevel = $p->level;
-            $prevRank = $p->rank_tier;
-
-            $p->xp += $xp;
-            $p->coins += $coins;
-            $p->level = self::levelFor((int) $p->xp)['level'];
-            $p->rank_tier = self::rankFor($p->level);
-            $p->games_played++;
-            $p->games_won += $match['won'] ? 1 : 0;
-            $p->save();
-
-            $p->transactions()->create([
-                'source' => $match['source'],
-                'xp_delta' => $xp,
-                'coins_delta' => $coins,
-                'idempotency_key' => $key,
-                'metadata' => ($match['metadata'] ?? []) + [
-                    'won' => $match['won'],
-                    'score' => $match['score'],
-                    'rounds_played' => $match['rounds_played'],
-                    'streak_bonus_xp' => $streakXp,
-                ],
-            ]);
-
-            $this->leagues->addWeeklyXp($p, $xp);
+            $awarded = $this->awardLocked($p, $match, $key);
+            $this->logSoloOrPartyMatch($p, $match, $key, $awarded);
 
             return [
                 'duplicate' => false,
-                'awarded' => [
-                    'xp' => $xp,
-                    'coins' => $coins,
-                    'streak_bonus_xp' => $streakXp,
-                    'leveled_up' => $p->level > $prevLevel,
-                    'previous_level' => $prevLevel,
-                    'new_level' => $p->level,
-                    'ranked_up' => $p->rank_tier !== $prevRank,
-                    'new_rank' => $p->rank_tier,
-                ],
+                'awarded' => $awarded['summary'],
                 'progression' => $this->snapshot($p),
             ];
         });
+    }
+
+    /**
+     * Applies XP/coins/streak/level to a row-locked progression and logs the xp
+     * transaction. Must run inside a transaction.
+     *
+     * @param  array{source:string, won:bool, score:int, rounds_played:int, metadata?:?array}  $match
+     * @return array{xp:int, coins:int, summary:array<string, mixed>}
+     */
+    public function awardLocked(PlayerProgression $p, array $match, string $key): array
+    {
+        $reward = self::matchReward($match['won'], $match['score'], $match['rounds_played']);
+        $streakXp = $streakCoins = 0;
+        $today = Carbon::now('UTC')->toDateString();
+        $last = $p->last_played_date?->toDateString();
+
+        if ($last !== $today) {
+            $yesterday = Carbon::now('UTC')->subDay()->toDateString();
+            $p->current_streak = $last === $yesterday ? $p->current_streak + 1 : 1;
+            $p->longest_streak = max($p->longest_streak, $p->current_streak);
+            $p->last_played_date = $today;
+            $streakXp = $last === $yesterday ? min(25 + $p->current_streak * 5, 100) : 25;
+            $streakCoins = 10;
+        }
+
+        $xp = $reward['xp'] + $streakXp;
+        $coins = $reward['coins'] + $streakCoins;
+        $prevLevel = $p->level;
+        $prevRank = $p->rank_tier;
+
+        $p->xp += $xp;
+        $p->coins += $coins;
+        $p->level = self::levelFor((int) $p->xp)['level'];
+        $p->rank_tier = self::rankFor($p->level);
+        $p->games_played++;
+        $p->games_won += $match['won'] ? 1 : 0;
+        $p->save();
+
+        $p->transactions()->create([
+            'source' => $match['source'],
+            'xp_delta' => $xp,
+            'coins_delta' => $coins,
+            'idempotency_key' => $key,
+            'metadata' => ($match['metadata'] ?? []) + [
+                'won' => $match['won'],
+                'score' => $match['score'],
+                'rounds_played' => $match['rounds_played'],
+                'streak_bonus_xp' => $streakXp,
+            ],
+        ]);
+
+        $this->leagues->addWeeklyXp($p, $xp);
+
+        return [
+            'xp' => $xp,
+            'coins' => $coins,
+            'summary' => [
+                'xp' => $xp,
+                'coins' => $coins,
+                'streak_bonus_xp' => $streakXp,
+                'leveled_up' => $p->level > $prevLevel,
+                'previous_level' => $prevLevel,
+                'new_level' => $p->level,
+                'ranked_up' => $p->rank_tier !== $prevRank,
+                'new_rank' => $p->rank_tier,
+            ],
+        ];
+    }
+
+    private const PARTY_SOURCES = ['pass_the_bomb', 'forehead_charades', 'weeb_feud'];
+
+    /** @param  array{xp:int, coins:int}  $awarded */
+    private function logSoloOrPartyMatch(PlayerProgression $p, array $match, string $key, array $awarded): void
+    {
+        $record = MatchRecord::create([
+            'idempotency_key' => $key,
+            'game_type' => $match['source'],
+            'mode' => in_array($match['source'], self::PARTY_SOURCES, true) ? 'party' : 'solo',
+            'is_ranked' => false,
+            'status' => 'completed',
+            'metadata' => $match['metadata'] ?? null,
+            'played_at' => Carbon::now('UTC'),
+        ]);
+        $record->participants()->create([
+            'player_progression_id' => $p->id,
+            'result' => $match['won'] ? 'win' : 'loss',
+            'score' => $match['score'],
+            'elo_before' => $p->elo_rating,
+            'elo_after' => $p->elo_rating,
+            'elo_delta' => 0,
+            'xp_earned' => $awarded['xp'],
+            'coins_earned' => $awarded['coins'],
+        ]);
     }
 }

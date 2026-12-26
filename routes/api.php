@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\Community\CommentController;
 use App\Http\Controllers\Api\V1\Community\TierListController;
 use App\Http\Controllers\Api\V1\LeagueController;
 use App\Http\Controllers\Api\V1\MascotWardrobeController;
+use App\Http\Controllers\Api\V1\MatchHistoryController;
 use App\Http\Controllers\Api\V1\PassAndPlay\CharadesController;
 use App\Http\Controllers\Api\V1\PassAndPlay\PassTheBombController;
 use App\Http\Controllers\Api\V1\PassAndPlay\WeebFeudController;
@@ -122,6 +123,12 @@ Route::prefix('v1')->group(function () {
         Route::get('current', [LeagueController::class, 'current']);
         Route::post('claim-reward', [LeagueController::class, 'claimReward']);
         Route::get('history', [LeagueController::class, 'history']);
+    });
+
+    Route::middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
+        Route::get('matches/history', [MatchHistoryController::class, 'history']);
+        Route::get('matches/stats', [MatchHistoryController::class, 'stats']);
+        Route::get('leaderboard/elo', [MatchHistoryController::class, 'eloLeaderboard']);
     });
 
     Route::prefix('mascot')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
