@@ -26,6 +26,7 @@ class MatchmakingService
         private readonly AnimeBlitzMatchService $animeBlitz,
         private readonly AnimeChainMatchService $animeChain,
         private readonly AnimeTicTacToeMatchService $ticTacToe,
+        private readonly TheFloorMatchService $theFloor,
     ) {}
 
     /** @return array<string, mixed> */
@@ -109,6 +110,8 @@ class MatchmakingService
                 $this->animeBlitz->initializeMatch($room);
             } elseif ($room->game_type === AnimeChainMatchService::GAME_TYPE) {
                 $this->animeChain->initializeMatch($room);
+            } elseif ($room->game_type === TheFloorMatchService::GAME_TYPE) {
+                $this->theFloor->initializeMatch($room);
             } elseif ($room->game_type === AnimeTicTacToeMatchService::GAME_TYPE) {
                 $this->ticTacToe->initializeMatch($room);
             }

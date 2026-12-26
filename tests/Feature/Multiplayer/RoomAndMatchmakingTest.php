@@ -35,6 +35,7 @@ afterEach(fn () => Carbon::setTestNow());
 
 test('private room lifecycle: create, join, ready, start, host migration, cancel', function () {
     Event::fake([RoomUpdated::class, RoomStateChanged::class]);
+    Anime::factory()->count(12)->create(['image_url' => 'https://img.test/p.jpg']);
     [$hh, $host] = mpGuest();
     [$gh, $guest] = mpGuest();
 

@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\PassAndPlay\PassTheBombController;
 use App\Http\Controllers\Api\V1\PassAndPlay\WeebFeudController;
 use App\Http\Controllers\Api\V1\PosterSnipePvpController;
 use App\Http\Controllers\Api\V1\ProgressionController;
+use App\Http\Controllers\Api\V1\TheFloorPvpController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -166,6 +167,13 @@ Route::prefix('v1')->group(function () {
         Route::post('rooms/{code}/tic-tac-toe/move', [AnimeTicTacToePvpController::class, 'move']);
         Route::post('rooms/{code}/tic-tac-toe/tick', [AnimeTicTacToePvpController::class, 'tick']);
         Route::post('rooms/{code}/tic-tac-toe/forfeit', [AnimeTicTacToePvpController::class, 'forfeit']);
+
+        Route::get('rooms/{code}/the-floor/state', [TheFloorPvpController::class, 'state']);
+        Route::get('rooms/{code}/the-floor/suggest', [TheFloorPvpController::class, 'suggest']);
+        Route::post('rooms/{code}/the-floor/guess', [TheFloorPvpController::class, 'guess']);
+        Route::post('rooms/{code}/the-floor/pass', [TheFloorPvpController::class, 'pass']);
+        Route::post('rooms/{code}/the-floor/tick', [TheFloorPvpController::class, 'tick']);
+        Route::post('rooms/{code}/the-floor/forfeit', [TheFloorPvpController::class, 'forfeit']);
 
         Route::post('queue/join', [MultiplayerController::class, 'joinQueue']);
         Route::delete('queue/leave', [MultiplayerController::class, 'leaveQueue']);
