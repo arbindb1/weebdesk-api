@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Events\Multiplayer\RoomPlayerKicked;
+use App\Events\Multiplayer\RoomRematchOffered;
 use App\Events\Multiplayer\RoomStateChanged;
 use App\Events\Multiplayer\RoomUpdated;
 use App\Models\GameRoom;
@@ -134,12 +136,173 @@ class MultiplayerRoomService
             if ($remaining->isEmpty()) {
                 $room->update(['status' => 'cancelled', 'ended_at' => Carbon::now()]);
             } elseif ($room->host_progression_id === $player->id) {
-                $room->update(['host_progression_id' => $remaining->first()->player_progression_id]);
+                // Host migration: earliest-seated remaining player takes over (the room stays open).
+                $next = $remaining->sortBy([['seat_number', 'asc'], ['id', 'asc']])->first();
+                $room->update(['host_progression_id' => $next->player_progression_id]);
+                if ($room->status === 'waiting') {
+                    $next->update(['is_ready' => true]); // the host is always ready by lobby convention
+                }
             }
 
             return $room;
         });
 
+        $this->broadcastRoom($room);
+
+        return $room;
+    }
+
+    /**
+     * Instant rematch: always an unranked waiting room, idempotent per finished room.
+     *
+     * @return array{0: GameRoom, 1: bool} [rematch room, created]
+     */
+    public function rematch(PlayerProgression $caller, string $code): array
+    {
+        $offer = null;
+        [$new, $created, $joined] = DB::transaction(function () use ($caller, $code, &$offer) {
+            $old = $this->lockedRoom($code);
+            $this->participant($old, $caller);
+            if ($old->status !== 'finished') {
+                abort(409, 'Only a finished room can be rematched.');
+            }
+            $state = $old->state ?? [];
+            $existing = isset($state['rematch_room_code']) ? $this->lockedRoom($state['rematch_room_code']) : null;
+
+            if ($existing !== null && $existing->status === 'waiting') {
+                if ($existing->players()->where('player_progression_id', $caller->id)->exists()) {
+                    return [$existing, false, false];
+                }
+                $taken = $existing->players()->pluck('seat_number')->all();
+                if (count($taken) >= $existing->max_players) {
+                    abort(409, 'The rematch room is full.');
+                }
+                $seat = collect(range(1, $existing->max_players))->first(fn ($s) => ! in_array($s, $taken, true));
+                $this->seat($existing, $caller, $seat);
+
+                return [$existing, false, true];
+            }
+            if ($existing !== null && ! in_array($existing->status, ['cancelled', 'finished'], true)) {
+                abort(409, 'The rematch has already started.');
+            }
+
+            $new = GameRoom::create([
+                'code' => $this->uniqueCode(),
+                'game_type' => $old->game_type,
+                'mode' => $old->mode,
+                'is_ranked' => false, // anti Elo-farming: rematches are always friendly
+                'status' => 'waiting',
+                'host_progression_id' => $caller->id,
+                'max_players' => $old->max_players,
+                'min_players' => $old->min_players,
+                'settings' => $old->settings,
+                'expires_at' => Carbon::now()->addMinutes(self::WAITING_TTL_MINUTES),
+            ]);
+            $this->seat($new, $caller, 1, ready: true);
+            $state['rematch_room_code'] = $new->code;
+            $old->state = $state;
+            $old->save();
+
+            $offer = new RoomRematchOffered($old->code, [
+                'old_room_code' => $old->code,
+                'rematch_room_code' => $new->code,
+                'offered_by_progression_id' => $caller->id,
+                'offered_by_name' => LeagueService::displayName($caller),
+                'game_type' => $old->game_type,
+                'server_now' => $this->iso(Carbon::now()),
+            ]);
+
+            return [$new, true, false];
+        });
+
+        if ($offer !== null) {
+            event($offer);
+        }
+        if ($created || $joined) {
+            $this->broadcastRoom($new);
+        }
+
+        return [$new, $created];
+    }
+
+    /** Most recent live room the player still sits in (crash / restart / network-drop resume). */
+    public function activeRoom(PlayerProgression $player): ?GameRoom
+    {
+        $cutoff = Carbon::now()->subMinutes(self::WAITING_TTL_MINUTES);
+
+        return GameRoom::query()
+            ->whereHas('players', fn ($q) => $q->where('player_progression_id', $player->id))
+            ->whereIn('status', ['waiting', 'countdown', 'in_progress'])
+            ->where('updated_at', '>=', $cutoff)
+            ->orderByDesc('updated_at')->orderByDesc('id')
+            ->get()
+            ->first(fn (GameRoom $room) => ! in_array($player->id, $room->state['left_progression_ids'] ?? [], true));
+    }
+
+    /**
+     * Lightweight pre-join metadata for deep links. Never includes room state.
+     *
+     * @return array<string, mixed>
+     */
+    public function previewRoom(GameRoom $room, PlayerProgression $viewer): array
+    {
+        $room->load('players', 'host');
+        $count = $room->players->count();
+        $inRoom = $room->players->contains('player_progression_id', $viewer->id);
+        $closed = in_array($room->status, ['finished', 'cancelled'], true);
+
+        $reason = null;
+        if ($closed) {
+            $reason = 'ROOM_CLOSED';
+        } elseif (! $inRoom) {
+            $reason = match (true) {
+                $room->status !== 'waiting' => 'ALREADY_STARTED',
+                $count >= $room->max_players => 'ROOM_FULL',
+                default => null,
+            };
+        }
+        $host = $room->host;
+
+        return [
+            'code' => $room->code,
+            'game_type' => $room->game_type,
+            'status' => $room->status,
+            'is_ranked' => $room->is_ranked,
+            'player_count' => $count,
+            'max_players' => $room->max_players,
+            'min_players' => $room->min_players,
+            'host' => $host === null ? null : [
+                'progression_id' => $host->id,
+                'display_name' => LeagueService::displayName($host),
+                'mascot' => $this->wardrobe->compactLoadout($host),
+            ],
+            'can_join' => $reason === null,
+            'cannot_join_reason' => $reason,
+        ];
+    }
+
+    public function kickPlayer(PlayerProgression $host, string $code, int $targetId): GameRoom
+    {
+        $room = DB::transaction(function () use ($host, $code, $targetId) {
+            $room = $this->lockedRoom($code);
+            $this->participant($room, $host);
+            if ($room->host_progression_id !== $host->id) {
+                abort(403, 'Only the host can remove players.');
+            }
+            if ($room->status !== 'waiting') {
+                abort(409, 'Players can only be removed while the room is waiting.');
+            }
+            if ($targetId === $host->id) {
+                abort(422, 'The host cannot be removed.');
+            }
+            $row = $room->players()->where('player_progression_id', $targetId)->first()
+                ?? abort(404, 'That player is not in this room.');
+            $row->delete();
+
+            return $room;
+        });
+
+        RoomPlayerKicked::dispatch($room->code, $targetId, $this->iso(Carbon::now()));
         $this->broadcastRoom($room);
 
         return $room;

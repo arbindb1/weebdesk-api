@@ -101,6 +101,40 @@ class MultiplayerController extends Controller
         return $this->room($this->rooms->startRoom($player, $code), $player);
     }
 
+    public function activeRoom(Request $request): JsonResponse
+    {
+        $player = $this->player($request);
+        $room = $this->rooms->activeRoom($player);
+
+        return response()->json(['data' => ['active_room' => $room ? $this->rooms->serializeRoom($room, $player) : null]]);
+    }
+
+    public function preview(Request $request, string $code): JsonResponse
+    {
+        $room = $this->rooms->findRoom($code);
+
+        return response()->json(['data' => $this->rooms->previewRoom($room, $this->player($request))]);
+    }
+
+    public function rematch(Request $request, string $code): JsonResponse
+    {
+        $player = $this->player($request);
+        [$room, $created] = $this->rooms->rematch($player, $code);
+
+        return response()->json(['data' => [
+            'rematch_room' => $this->rooms->serializeRoom($room, $player),
+            'created' => $created,
+        ]]);
+    }
+
+    public function kick(Request $request, string $code): JsonResponse
+    {
+        $data = $request->validate(['progression_id' => ['required', 'integer']]);
+        $player = $this->player($request);
+
+        return $this->room($this->rooms->kickPlayer($player, $code, (int) $data['progression_id']), $player);
+    }
+
     public function joinQueue(Request $request): JsonResponse
     {
         $data = $request->validate([

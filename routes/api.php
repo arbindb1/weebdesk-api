@@ -140,7 +140,11 @@ Route::prefix('v1')->group(function () {
     Route::prefix('multiplayer')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
         Route::post('broadcast-auth', [MultiplayerController::class, 'broadcastAuth']);
 
+        Route::get('active-room', [MultiplayerController::class, 'activeRoom']);
         Route::post('rooms', [MultiplayerController::class, 'store']);
+        Route::get('rooms/{code}/preview', [MultiplayerController::class, 'preview']);
+        Route::post('rooms/{code}/rematch', [MultiplayerController::class, 'rematch']);
+        Route::post('rooms/{code}/kick', [MultiplayerController::class, 'kick']);
         Route::get('rooms/{code}', [MultiplayerController::class, 'show']);
         Route::post('rooms/{code}/join', [MultiplayerController::class, 'join']);
         Route::post('rooms/{code}/ready', [MultiplayerController::class, 'ready']);
