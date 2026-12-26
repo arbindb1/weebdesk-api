@@ -160,6 +160,8 @@ class MultiplayerRoomService
                 app(PosterSnipeMatchService::class)->initializeMatch($room);
             } elseif ($room->game_type === AnimeBlitzMatchService::GAME_TYPE) {
                 app(AnimeBlitzMatchService::class)->initializeMatch($room);
+            } elseif ($room->game_type === AnimeChainMatchService::GAME_TYPE) {
+                app(AnimeChainMatchService::class)->initializeMatch($room);
             }
 
             return $room;

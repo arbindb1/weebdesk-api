@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AnimeBlitzPvpController;
+use App\Http\Controllers\Api\V1\AnimeChainPvpController;
 use App\Http\Controllers\Api\V1\Arcade\AniGridController;
 use App\Http\Controllers\Api\V1\Arcade\ArenaController;
 use App\Http\Controllers\Api\V1\Arcade\BlindRankController;
@@ -152,6 +153,12 @@ Route::prefix('v1')->group(function () {
         Route::post('rooms/{code}/anime-blitz/answer', [AnimeBlitzPvpController::class, 'answer']);
         Route::post('rooms/{code}/anime-blitz/tick', [AnimeBlitzPvpController::class, 'tick']);
         Route::post('rooms/{code}/anime-blitz/forfeit', [AnimeBlitzPvpController::class, 'forfeit']);
+
+        Route::get('rooms/{code}/anime-chain/state', [AnimeChainPvpController::class, 'state']);
+        Route::get('rooms/{code}/anime-chain/suggest', [AnimeChainPvpController::class, 'suggest']);
+        Route::post('rooms/{code}/anime-chain/submit', [AnimeChainPvpController::class, 'submit']);
+        Route::post('rooms/{code}/anime-chain/tick', [AnimeChainPvpController::class, 'tick']);
+        Route::post('rooms/{code}/anime-chain/forfeit', [AnimeChainPvpController::class, 'forfeit']);
 
         Route::post('queue/join', [MultiplayerController::class, 'joinQueue']);
         Route::delete('queue/leave', [MultiplayerController::class, 'leaveQueue']);
