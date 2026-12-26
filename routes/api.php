@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AnimeBlitzPvpController;
 use App\Http\Controllers\Api\V1\AnimeChainPvpController;
+use App\Http\Controllers\Api\V1\AnimeFibbageController;
 use App\Http\Controllers\Api\V1\AnimeTicTacToePvpController;
 use App\Http\Controllers\Api\V1\Arcade\AniGridController;
 use App\Http\Controllers\Api\V1\Arcade\ArenaController;
@@ -174,6 +175,12 @@ Route::prefix('v1')->group(function () {
         Route::post('rooms/{code}/the-floor/pass', [TheFloorPvpController::class, 'pass']);
         Route::post('rooms/{code}/the-floor/tick', [TheFloorPvpController::class, 'tick']);
         Route::post('rooms/{code}/the-floor/forfeit', [TheFloorPvpController::class, 'forfeit']);
+
+        Route::get('rooms/{code}/fibbage/state', [AnimeFibbageController::class, 'state']);
+        Route::post('rooms/{code}/fibbage/lie', [AnimeFibbageController::class, 'lie']);
+        Route::post('rooms/{code}/fibbage/vote', [AnimeFibbageController::class, 'vote']);
+        Route::post('rooms/{code}/fibbage/tick', [AnimeFibbageController::class, 'tick']);
+        Route::post('rooms/{code}/fibbage/leave', [AnimeFibbageController::class, 'leave']);
 
         Route::post('queue/join', [MultiplayerController::class, 'joinQueue']);
         Route::delete('queue/leave', [MultiplayerController::class, 'leaveQueue']);

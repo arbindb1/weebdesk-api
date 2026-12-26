@@ -27,7 +27,16 @@ class MultiplayerRoomService
 
     public function createRoom(PlayerProgression $host, string $gameType, string $mode, bool $isRanked = false, array $settings = []): GameRoom
     {
-        $room = DB::transaction(function () use ($host, $gameType, $mode, $isRanked, $settings) {
+        $isFibbage = $gameType === AnimeFibbageMatchService::GAME_TYPE;
+        if ($isFibbage && $mode !== 'party') {
+            abort(422, 'Anime Fibbage is a party game (3-8 players).');
+        }
+        // Fibbage is an unranked 3-8 player party game; other games keep their existing sizing.
+        $maxPlayers = $isFibbage ? max(3, min(8, (int) ($settings['max_players'] ?? 8))) : ($mode === 'party' ? 8 : 2);
+        $minPlayers = $isFibbage ? 3 : 2;
+        $isRanked = $isRanked && ! $isFibbage;
+
+        $room = DB::transaction(function () use ($host, $gameType, $mode, $isRanked, $settings, $maxPlayers, $minPlayers) {
             $room = GameRoom::create([
                 'code' => $this->uniqueCode(),
                 'game_type' => $gameType,
@@ -35,8 +44,8 @@ class MultiplayerRoomService
                 'is_ranked' => $isRanked,
                 'status' => 'waiting',
                 'host_progression_id' => $host->id,
-                'max_players' => $mode === 'party' ? 8 : 2,
-                'min_players' => 2,
+                'max_players' => $maxPlayers,
+                'min_players' => $minPlayers,
                 'settings' => $settings ?: null,
                 'expires_at' => Carbon::now()->addMinutes(self::WAITING_TTL_MINUTES),
             ]);
@@ -166,6 +175,8 @@ class MultiplayerRoomService
                 app(TheFloorMatchService::class)->initializeMatch($room);
             } elseif ($room->game_type === AnimeTicTacToeMatchService::GAME_TYPE) {
                 app(AnimeTicTacToeMatchService::class)->initializeMatch($room);
+            } elseif ($room->game_type === AnimeFibbageMatchService::GAME_TYPE) {
+                app(AnimeFibbageMatchService::class)->initializeMatch($room);
             }
 
             return $room;

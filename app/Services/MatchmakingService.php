@@ -32,6 +32,9 @@ class MatchmakingService
     /** @return array<string, mixed> */
     public function joinQueue(PlayerProgression $player, string $gameType): array
     {
+        if ($gameType === AnimeFibbageMatchService::GAME_TYPE) {
+            abort(422, 'Anime Fibbage is a party game and cannot be queued for ranked 1v1.');
+        }
         $this->leaveQueue($player);
 
         $ticket = MatchmakingTicket::create([
