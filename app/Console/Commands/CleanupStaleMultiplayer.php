@@ -26,9 +26,13 @@ class CleanupStaleMultiplayer extends Command
             ->update(['status' => 'expired']);
 
         $stale = GameRoom::where('status', 'waiting')->where('expires_at', '<=', $now)->get();
+        $waiting = 0;
         foreach ($stale as $room) {
-            $room->update(['status' => 'cancelled', 'ended_at' => $now]);
-            RoomUpdated::dispatch($room->code, $rooms->serializeRoom($room));
+            // Conditional update: a host may have pressed start since the read above.
+            if (GameRoom::whereKey($room->id)->where('status', 'waiting')->update(['status' => 'cancelled', 'ended_at' => $now])) {
+                $waiting++;
+                RoomUpdated::dispatch($room->code, $rooms->serializeRoom($room->refresh()));
+            }
         }
 
         // Abandoned live matches: cancelled without touching Elo or match records.
@@ -52,7 +56,7 @@ class CleanupStaleMultiplayer extends Command
             }
         }
 
-        $this->info("Expired {$tickets} ticket(s), cancelled {$stale->count()} waiting and {$abandoned} abandoned room(s).");
+        $this->info("Expired {$tickets} ticket(s), cancelled {$waiting} waiting and {$abandoned} abandoned room(s).");
 
         return self::SUCCESS;
     }

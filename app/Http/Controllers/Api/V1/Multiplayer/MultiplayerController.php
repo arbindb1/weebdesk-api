@@ -30,7 +30,7 @@ class MultiplayerController extends Controller
 
         $allowed = match (true) {
             (bool) preg_match('/^private-player\.(\d+)$/', $channel, $m) => (int) $m[1] === $player->id,
-            (bool) preg_match('/^private-room\.([A-Za-z0-9]{1,8})$/', $channel, $m) => $this->rooms->activeParticipant($player, $m[1]) !== null,
+            (bool) preg_match('/^private-room\.([A-Za-z0-9]{1,8})$/', $channel, $m) => $this->canListenToRoom($player, $m[1]),
             default => false,
         };
         if (! $allowed) {
@@ -154,6 +154,14 @@ class MultiplayerController extends Controller
     public function queueStatus(Request $request): JsonResponse
     {
         return response()->json(['data' => $this->matchmaking->status($this->player($request))]);
+    }
+
+    /** Kicked and departed players lose their seat row; a mid-match Fibbage leaver keeps it, so check that list too. */
+    private function canListenToRoom(PlayerProgression $player, string $code): bool
+    {
+        $seat = $this->rooms->activeParticipant($player, $code);
+
+        return $seat !== null && ! in_array($player->id, $seat->room->state['left_progression_ids'] ?? [], true);
     }
 
     private function room($room, PlayerProgression $player, int $status = 200): JsonResponse

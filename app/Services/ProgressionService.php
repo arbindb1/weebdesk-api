@@ -14,6 +14,9 @@ class ProgressionService
 
     public const MAX_MATCH_COINS = 50;
 
+    /** Opinion games: they count for history and the streak, never for levelling. */
+    public const NON_XP_SOURCES = ['would_you_rather', 'keep_bench_cut'];
+
     public function __construct(private readonly LeagueService $leagues) {}
 
     private const RANKS = [
@@ -72,6 +75,69 @@ class ProgressionService
         return PlayerProgression::firstOrCreate(['guest_uuid' => $guestUuid])->refresh();
     }
 
+    /** @return array<string, int> Card tier => level needed to equip it, lowest first. */
+    public static function licenseTiers(): array
+    {
+        return array_reverse(array_flip(self::RANKS), true);
+    }
+
+    /** Stored streak while it can still be extended (played today or yesterday, UTC), else 0. */
+    public static function liveStreak(PlayerProgression $p): int
+    {
+        $yesterday = Carbon::now('UTC')->subDay()->toDateString();
+
+        return $p->last_played_date?->toDateString() >= $yesterday ? (int) $p->current_streak : 0;
+    }
+
+    /** @return list<string> Sources finished since 00:00 UTC, for the daily tick marks. */
+    public function playedToday(PlayerProgression $p): array
+    {
+        return $p->transactions()
+            ->where('created_at', '>=', Carbon::now('UTC')->startOfDay())
+            ->distinct()->orderBy('source')->pluck('source')->all();
+    }
+
+    /**
+     * A finished play that pays nothing (a server-side vote): keeps the streak and
+     * today's tick. Recorded once per source per UTC day.
+     */
+    public function markPlayed(string $guestUuid, string $source): void
+    {
+        $base = $this->forGuest($guestUuid);
+        $key = 'pv:'.hash('sha256', $base->id.':'.$source.':'.Carbon::now('UTC')->toDateString());
+
+        DB::transaction(function () use ($base, $source, $key) {
+            $p = PlayerProgression::query()->lockForUpdate()->findOrFail($base->id);
+
+            if (XpTransaction::where('idempotency_key', $key)->exists()) {
+                return;
+            }
+
+            $this->advanceStreak($p);
+            $p->save();
+            $p->transactions()->create([
+                'source' => $source,
+                'xp_delta' => 0,
+                'coins_delta' => 0,
+                'idempotency_key' => $key,
+            ]);
+        });
+    }
+
+    private function advanceStreak(PlayerProgression $p): void
+    {
+        $today = Carbon::now('UTC')->toDateString();
+        $last = $p->last_played_date?->toDateString();
+
+        if ($last === $today) {
+            return;
+        }
+
+        $p->current_streak = $last === Carbon::now('UTC')->subDay()->toDateString() ? $p->current_streak + 1 : 1;
+        $p->longest_streak = max($p->longest_streak, $p->current_streak);
+        $p->last_played_date = $today;
+    }
+
     /** @return array<string, int|float|string> */
     public function snapshot(PlayerProgression $p): array
     {
@@ -81,7 +147,7 @@ class ProgressionService
             'coins' => $p->coins,
             'rank_tier' => $p->rank_tier,
             'elo_rating' => $p->elo_rating,
-            'current_streak' => $p->current_streak,
+            'current_streak' => self::liveStreak($p),
             'longest_streak' => $p->longest_streak,
             'games_played' => $p->games_played,
             'games_won' => $p->games_won,
@@ -133,19 +199,22 @@ class ProgressionService
     {
         $reward = self::matchReward($match['won'], $match['score'], $match['rounds_played']);
         $streakXp = $streakCoins = 0;
-        $today = Carbon::now('UTC')->toDateString();
-        $last = $p->last_played_date?->toDateString();
+        $earnsXp = ! in_array($match['source'], self::NON_XP_SOURCES, true);
 
-        if ($last !== $today) {
-            $yesterday = Carbon::now('UTC')->subDay()->toDateString();
-            $p->current_streak = $last === $yesterday ? $p->current_streak + 1 : 1;
-            $p->longest_streak = max($p->longest_streak, $p->current_streak);
-            $p->last_played_date = $today;
-            $streakXp = $last === $yesterday ? min(25 + $p->current_streak * 5, 100) : 25;
+        // The daily bonus goes to the first XP-earning match of the day, even if a
+        // non-XP game already moved the streak.
+        $bonusDue = $earnsXp && ($p->last_played_date?->toDateString() !== Carbon::now('UTC')->toDateString()
+            || ! $p->transactions()->where('xp_delta', '>', 0)
+                ->where('created_at', '>=', Carbon::now('UTC')->startOfDay())->exists());
+
+        $this->advanceStreak($p);
+
+        if ($bonusDue) {
+            $streakXp = $p->current_streak > 1 ? min(25 + $p->current_streak * 5, 100) : 25;
             $streakCoins = 10;
         }
 
-        $xp = $reward['xp'] + $streakXp;
+        $xp = $earnsXp ? $reward['xp'] + $streakXp : 0;
         $coins = $reward['coins'] + $streakCoins;
         $prevLevel = $p->level;
         $prevRank = $p->rank_tier;

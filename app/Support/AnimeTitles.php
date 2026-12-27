@@ -10,6 +10,12 @@ use App\Models\Anime;
  */
 final class AnimeTitles
 {
+    /** The name to show first: English, or the romaji title when there is none. */
+    public static function display(Anime $anime): string
+    {
+        return (string) ($anime->title_english ?: $anime->title);
+    }
+
     /** @return array{title_english: ?string, title_japanese: ?string, title_romaji: ?string} */
     public static function for(?Anime $anime): array
     {

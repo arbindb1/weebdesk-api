@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RecordMatchRequest;
+use App\Http\Requests\UpdateLicenseTierRequest;
 use App\Services\MascotWardrobeService;
 use App\Services\ProgressionService;
 use Illuminate\Http\JsonResponse;
@@ -22,10 +23,34 @@ class ProgressionController extends Controller
 
         return response()->json(['data' => [
             ...$this->progression->snapshot($p),
+            'played_today' => $this->progression->playedToday($p),
+            'license_tier' => $p->license_tier ?? $p->rank_tier,
+            'license_tiers' => ProgressionService::licenseTiers(),
             'mascot_loadout' => $this->wardrobe->compactLoadout($p),
             'recent_transactions' => $p->transactions()->latest('id')->limit(10)
                 ->get(['source', 'xp_delta', 'coins_delta', 'metadata', 'created_at']),
         ]]);
+    }
+
+    /** Equips a Guild License card finish, up to the highest one the level has unlocked. */
+    public function updateLicenseTier(UpdateLicenseTierRequest $request): JsonResponse
+    {
+        $p = $this->progression->forGuest($request->attributes->get('guest_uuid'));
+        $tier = $request->validated('tier');
+        $required = ProgressionService::licenseTiers()[$tier];
+        $level = ProgressionService::levelFor((int) $p->xp)['level'];
+
+        if ($level < $required) {
+            return response()->json([
+                'message' => "Reach level {$required} to equip the {$tier} license card.",
+                'required_level' => $required,
+                'current_level' => $level,
+            ], 403);
+        }
+
+        $p->update(['license_tier' => $tier]);
+
+        return response()->json(['data' => ['license_tier' => $tier]]);
     }
 
     public function recordMatch(RecordMatchRequest $request): JsonResponse

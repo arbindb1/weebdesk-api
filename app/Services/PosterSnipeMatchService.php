@@ -10,6 +10,7 @@ use App\Models\Anime;
 use App\Models\GameRoom;
 use App\Models\MatchRecord;
 use App\Models\PlayerProgression;
+use App\Support\AnimeTitles;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -496,7 +497,7 @@ class PosterSnipeMatchService
     /** @return list<array<string, mixed>> */
     private function buildDeck(int $total): array
     {
-        $query = fn () => Anime::query()->select(['id', 'title', 'image_url'])
+        $query = fn () => Anime::query()->select(['id', 'title', 'title_english', 'image_url'])
             ->whereNotNull('image_url')->where('image_url', '!=', '')
             ->where(function ($q) {
                 foreach (PosterSnipeService::NO_IMAGE_PATTERNS as $pattern) {
@@ -506,17 +507,24 @@ class PosterSnipeMatchService
 
         $pool = $query()->where('popularity', '>', 0)->orderBy('popularity')->orderBy('id')
             ->limit(ArcadeDeckService::POPULAR_POOL)->get();
-        if ($pool->unique('title')->count() < max($total, 4)) {
+        // Unique by the shown name, so two options never read the same.
+        $shown = fn (Anime $a) => mb_strtolower(AnimeTitles::display($a));
+        if ($pool->unique($shown)->count() < max($total, 4)) {
             $pool = $query()->orderBy('id')->limit(ArcadeDeckService::POPULAR_POOL)->get();
         }
-        $pool = $pool->unique('title')->values();
+        $pool = $pool->unique($shown)->values();
         if ($pool->count() < max($total, 4)) {
             abort(503, 'Not enough anime posters are available to start a Poster Snipe match.');
         }
 
         return $pool->shuffle()->take($total)->values()->map(function (Anime $anime, int $i) use ($pool) {
             $options = $pool->where('id', '!=', $anime->id)->shuffle()->take(3)->push($anime)->shuffle()->values()
-                ->map(fn (Anime $o) => ['id' => $o->id, 'title' => $o->title])->all();
+                ->map(fn (Anime $o) => [
+                    'id' => $o->id,
+                    'title' => AnimeTitles::display($o),
+                    'display_title' => AnimeTitles::display($o),
+                    ...array_diff_key(AnimeTitles::for($o), ['title_japanese' => true]),
+                ])->all();
 
             return [
                 'index' => $i,

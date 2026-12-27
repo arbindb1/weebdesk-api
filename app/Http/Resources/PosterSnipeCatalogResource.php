@@ -14,6 +14,7 @@ class PosterSnipeCatalogResource extends JsonResource
         return [
             'id' => $this->resource['id'],
             'title' => $this->resource['title'],
+            'display_title' => $this->resource['title_english'] ?: $this->resource['title'],
             'title_english' => $this->resource['title_english'] ?: $this->resource['title'],
             'title_japanese' => $this->resource['title'],
             'title_romaji' => $this->resource['title'],

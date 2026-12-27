@@ -11,6 +11,16 @@ class CreateImposterRoomRequest extends FormRequest
         return true;
     }
 
+    /** Older app builds send nickname / clue_rounds / imposter_hint. */
+    protected function prepareForValidation(): void
+    {
+        foreach (['player_name' => 'nickname', 'clue_cycles' => 'clue_rounds', 'imposter_hint_enabled' => 'imposter_hint'] as $key => $legacy) {
+            if (! $this->has($key) && $this->has($legacy)) {
+                $this->merge([$key => $this->input($legacy)]);
+            }
+        }
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

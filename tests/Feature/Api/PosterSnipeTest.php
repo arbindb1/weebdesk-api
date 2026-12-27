@@ -20,7 +20,7 @@ beforeEach(function () {
 
 afterEach(fn () => Http::assertNothingSent());
 
-const SNIPE_ANIME = ['id', 'title', 'title_english', 'title_japanese', 'title_romaji', 'image_url', 'type', 'episodes', 'score', 'year'];
+const SNIPE_ANIME = ['id', 'title', 'title_english', 'title_japanese', 'title_romaji', 'image_url', 'type', 'episodes', 'score', 'year', 'display_title'];
 
 function snipeTarget(): Anime
 {
@@ -77,7 +77,7 @@ it('poster-snipe reveals the anime on a correct guess and then locks', function 
     $this->postJson('/api/v1/arcade/poster-snipe/guess', ['guess' => 'x'], $headers)->assertUnprocessable();
     $this->getJson('/api/v1/arcade/poster-snipe', $headers)
         ->assertJsonPath('data.attempts_used', 1)
-        ->assertJsonPath('data.anime.title', 'Shingeki no Kyojin');
+        ->assertJsonPath('data.anime.title', 'Attack on Titan');
 });
 
 it('poster-snipe allows six guesses, per guest and per date', function () {
@@ -89,7 +89,7 @@ it('poster-snipe allows six guesses, per guest and per date', function () {
             ->assertOk()
             ->assertJsonPath('data.attempts_used', $n)
             ->assertJsonPath('data.solved', false)
-            ->assertJsonPath('data.anime.title', $n === 6 ? 'Shingeki no Kyojin' : null);
+            ->assertJsonPath('data.anime.title', $n === 6 ? 'Attack on Titan' : null);
     }
 
     $this->postJson('/api/v1/arcade/poster-snipe/guess', ['guess' => 'wrong'], $headers)->assertUnprocessable();
@@ -189,7 +189,7 @@ it('poster-snipe skip advances one attempt and one hint until the puzzle locks',
             ->assertJsonPath('data.finished', $n === 6)
             ->assertJsonPath('data.unlocked_hints.0', 'Fans call it _____.')
             ->assertJsonCount(min($n, 5), 'data.unlocked_hints')
-            ->assertJsonPath('data.anime.title', $n === 6 ? 'Shingeki no Kyojin' : null);
+            ->assertJsonPath('data.anime.title', $n === 6 ? 'Attack on Titan' : null);
 
         if ($n < 6) {
             $response->assertJsonPath('data.answer', null);
@@ -216,8 +216,8 @@ it('poster-snipe catalog lists titles and aliases without images or answer flags
     $this->getJson('/api/v1/arcade/poster-snipe/catalog', guest())
         ->assertOk()
         ->assertExactJson(['data' => [
-            ['id' => $plain->id, 'title' => 'Mushishi', 'title_english' => 'Mushishi', 'title_japanese' => 'Mushishi', 'title_romaji' => 'Mushishi', 'aliases' => []],
-            ['id' => $titan->id, 'title' => 'Shingeki no Kyojin', 'title_english' => 'Attack on Titan', 'title_japanese' => 'Shingeki no Kyojin', 'title_romaji' => 'Shingeki no Kyojin', 'aliases' => ['Attack on Titan', 'AoT', 'SnK']],
+            ['id' => $plain->id, 'title' => 'Mushishi', 'display_title' => 'Mushishi', 'title_english' => 'Mushishi', 'title_japanese' => 'Mushishi', 'title_romaji' => 'Mushishi', 'aliases' => []],
+            ['id' => $titan->id, 'title' => 'Shingeki no Kyojin', 'display_title' => 'Attack on Titan', 'title_english' => 'Attack on Titan', 'title_japanese' => 'Shingeki no Kyojin', 'title_romaji' => 'Shingeki no Kyojin', 'aliases' => ['Attack on Titan', 'AoT', 'SnK']],
         ]]);
 });
 

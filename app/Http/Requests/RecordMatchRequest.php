@@ -16,7 +16,11 @@ class RecordMatchRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'source' => ['required', Rule::in(['poster_snipe', 'would_you_rather', 'pass_the_bomb', 'forehead_charades', 'weeb_feud'])],
+            'source' => ['required', Rule::in([
+                'poster_snipe', 'anime_blitz', 'blind_rank', 'guild_gatekeeper',
+                'would_you_rather', 'keep_bench_cut',
+                'pass_the_bomb', 'forehead_charades', 'weeb_feud',
+            ])],
             'won' => ['required', 'boolean'],
             'score' => ['nullable', 'integer', 'min:0', 'max:10000'],
             'rounds_played' => ['nullable', 'integer', 'min:1', 'max:100'],

@@ -48,6 +48,21 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Multiplayer and pass-and-play. The network ceiling is a multiple of the per-player
+        // limit: enough for a full party on one Wi-Fi, but rotating UUIDs still hits a wall.
+        foreach (['auth', 'lobby', 'play', 'poll', 'complete'] as $bucket) {
+            RateLimiter::for("game-{$bucket}", function (Request $request) use ($bucket): array {
+                $uuid = $request->header('X-Guest-UUID');
+                $player = is_string($uuid) && Str::isUuid($uuid) ? strtolower($uuid) : 'ip:'.$request->ip();
+                $perPlayer = config("rate_limits.game.{$bucket}");
+
+                return [
+                    Limit::perMinute($perPlayer)->by("game:{$bucket}:player:{$player}"),
+                    Limit::perMinute($perPlayer * config('rate_limits.game.players_per_ip'))->by("game:{$bucket}:network:".$request->ip()),
+                ];
+            });
+        }
+
         RateLimiter::for('community', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.community.per_minute'))
             ->by('community:'.($request->user('sanctum')?->getAuthIdentifier() ?? $request->ip())));
     }

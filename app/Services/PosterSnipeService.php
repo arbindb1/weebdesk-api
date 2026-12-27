@@ -44,11 +44,21 @@ class PosterSnipeService
         $attempt = $this->attempt($guestUuid, $round, $exclude);
         $anime = Anime::query()->findOrFail($attempt['target_id']);
 
-        // Its own romaji or English title, or the series it is a season or movie of.
-        $correct = $this->drops->guess($anime, $guess) || $this->franchises->sameFranchise($anime, $guess);
+        // Its own romaji, English or alias title, or the series it is a season or movie of.
+        $correct = $this->drops->guess($anime, $guess)
+            || $this->isAlias($anime, $guess)
+            || $this->franchises->sameFranchise($anime, $guess);
         $attempt = $this->attempts->record($attempt, $correct);
 
         return ['correct' => $correct] + $this->state($attempt, $anime, $round);
+    }
+
+    private function isAlias(Anime $anime, string $guess): bool
+    {
+        $wanted = $this->franchises->key($guess);
+        $names = [...($anime->aliases ?? []), ...$this->franchises->abbreviations($anime)];
+
+        return $wanted !== '' && in_array($wanted, array_map($this->franchises->key(...), $names), true);
     }
 
     /**

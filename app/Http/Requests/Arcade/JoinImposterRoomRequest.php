@@ -11,6 +11,14 @@ class JoinImposterRoomRequest extends FormRequest
         return true;
     }
 
+    /** Older app builds send nickname. */
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('player_name') && $this->has('nickname')) {
+            $this->merge(['player_name' => $this->input('nickname')]);
+        }
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

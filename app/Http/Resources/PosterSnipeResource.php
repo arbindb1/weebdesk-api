@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\AnimeTitles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,7 +12,14 @@ class PosterSnipeResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $answer = $this->resource['anime'] ? new AnimeResource($this->resource['anime']) : null;
+        $anime = $this->resource['anime'];
+        $answer = null;
+
+        // Poster Snipe names the answer in English; the romaji stays in title_romaji.
+        if ($anime !== null) {
+            $display = AnimeTitles::display($anime);
+            $answer = [...(new AnimeResource($anime))->toArray($request), 'title' => $display, 'display_title' => $display];
+        }
 
         return [
             'id' => $this->resource['id'],

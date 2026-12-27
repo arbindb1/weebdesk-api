@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Community\AnimePoolController;
 use App\Http\Controllers\Api\V1\Community\CommentController;
 use App\Http\Controllers\Api\V1\Community\TierListController;
+use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LeagueController;
 use App\Http\Controllers\Api\V1\MascotWardrobeController;
 use App\Http\Controllers\Api\V1\MatchHistoryController;
@@ -39,6 +40,9 @@ use App\Http\Controllers\Api\V1\TheFloorPvpController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    // Unthrottled on purpose: the limiter lives in the database cache, so it would turn a 503 into a 500.
+    Route::get('health', HealthController::class);
+
     Route::prefix('auth')->group(function () {
         Route::post('register', [AuthController::class, 'register']);
         Route::post('login', [AuthController::class, 'login']);
@@ -114,23 +118,26 @@ Route::prefix('v1')->group(function () {
     });
 
     // Offline-friendly party games, guest-identified like the solo arcade.
-    Route::prefix('pass-and-play')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
-        Route::get('bomb/prompts', [PassTheBombController::class, 'index']);
-        Route::get('charades/cards', [CharadesController::class, 'cards']);
-        Route::get('weeb-feud/questions', [WeebFeudController::class, 'index']);
+    Route::prefix('pass-and-play')->middleware('guest.uuid')->group(function () {
+        Route::middleware('throttle:game-poll')->group(function () {
+            Route::get('bomb/prompts', [PassTheBombController::class, 'index']);
+            Route::get('charades/cards', [CharadesController::class, 'cards']);
+            Route::get('weeb-feud/questions', [WeebFeudController::class, 'index']);
 
-        // Unified party-deck API (Phase 4A).
-        Route::get('decks', [PassAndPlayController::class, 'decks']);
-        Route::get('forehead-charades/deck', [PassAndPlayController::class, 'foreheadCharades']);
-        Route::get('pass-the-bomb/prompts', [PassAndPlayController::class, 'passTheBomb']);
-        Route::get('family-feud/boards', [PassAndPlayController::class, 'familyFeud']);
-        Route::post('complete', [PassAndPlayController::class, 'complete'])->middleware('throttle:20,1');
+            // Unified party-deck API (Phase 4A).
+            Route::get('decks', [PassAndPlayController::class, 'decks']);
+            Route::get('forehead-charades/deck', [PassAndPlayController::class, 'foreheadCharades']);
+            Route::get('pass-the-bomb/prompts', [PassAndPlayController::class, 'passTheBomb']);
+            Route::get('family-feud/boards', [PassAndPlayController::class, 'familyFeud']);
+        });
+        Route::post('complete', [PassAndPlayController::class, 'complete'])->middleware('throttle:game-complete');
     });
 
     // XP, levels, coins and streaks — guest-identified, rewards computed server-side.
     Route::prefix('progression')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
         Route::get('me', [ProgressionController::class, 'me']);
         Route::post('record-match', [ProgressionController::class, 'recordMatch']);
+        Route::put('license-tier', [ProgressionController::class, 'updateLicenseTier']);
     });
 
     Route::prefix('leagues')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
@@ -145,58 +152,66 @@ Route::prefix('v1')->group(function () {
         Route::get('leaderboard/elo', [MatchHistoryController::class, 'eloLeaderboard']);
     });
 
-    Route::prefix('multiplayer')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {
-        Route::post('broadcast-auth', [MultiplayerController::class, 'broadcastAuth']);
+    // One limiter per traffic class, keyed by player so friends on one Wi-Fi don't share a bucket.
+    Route::prefix('multiplayer')->middleware('guest.uuid')->group(function () {
+        // Private channel signatures (one per channel on every socket reconnect).
+        Route::middleware('throttle:game-auth')->group(function () {
+            Route::post('broadcast-auth', [MultiplayerController::class, 'broadcastAuth']);
+        });
 
-        Route::get('active-room', [MultiplayerController::class, 'activeRoom']);
-        Route::post('rooms', [MultiplayerController::class, 'store']);
-        Route::get('rooms/{code}/preview', [MultiplayerController::class, 'preview']);
-        Route::post('rooms/{code}/rematch', [MultiplayerController::class, 'rematch']);
-        Route::post('rooms/{code}/kick', [MultiplayerController::class, 'kick']);
-        Route::get('rooms/{code}', [MultiplayerController::class, 'show']);
-        Route::post('rooms/{code}/join', [MultiplayerController::class, 'join']);
-        Route::post('rooms/{code}/ready', [MultiplayerController::class, 'ready']);
-        Route::post('rooms/{code}/leave', [MultiplayerController::class, 'leave']);
-        Route::post('rooms/{code}/start', [MultiplayerController::class, 'start']);
+        // Room creation and membership churn.
+        Route::middleware('throttle:game-lobby')->group(function () {
+            Route::post('rooms', [MultiplayerController::class, 'store']);
+            Route::post('rooms/{code}/rematch', [MultiplayerController::class, 'rematch']);
+            Route::post('rooms/{code}/kick', [MultiplayerController::class, 'kick']);
+            Route::post('rooms/{code}/join', [MultiplayerController::class, 'join']);
+            Route::post('queue/join', [MultiplayerController::class, 'joinQueue']);
+        });
 
-        Route::get('rooms/{code}/poster-snipe/state', [PosterSnipePvpController::class, 'state']);
-        Route::post('rooms/{code}/poster-snipe/answer', [PosterSnipePvpController::class, 'answer']);
-        Route::post('rooms/{code}/poster-snipe/tick', [PosterSnipePvpController::class, 'tick']);
-        Route::post('rooms/{code}/poster-snipe/forfeit', [PosterSnipePvpController::class, 'forfeit']);
+        // Player actions that take a row lock.
+        Route::middleware('throttle:game-play')->group(function () {
+            Route::post('rooms/{code}/ready', [MultiplayerController::class, 'ready']);
+            Route::post('rooms/{code}/leave', [MultiplayerController::class, 'leave']);
+            Route::post('rooms/{code}/start', [MultiplayerController::class, 'start']);
+            Route::post('rooms/{code}/poster-snipe/answer', [PosterSnipePvpController::class, 'answer']);
+            Route::post('rooms/{code}/poster-snipe/forfeit', [PosterSnipePvpController::class, 'forfeit']);
+            Route::post('rooms/{code}/anime-blitz/answer', [AnimeBlitzPvpController::class, 'answer']);
+            Route::post('rooms/{code}/anime-blitz/forfeit', [AnimeBlitzPvpController::class, 'forfeit']);
+            Route::post('rooms/{code}/anime-chain/submit', [AnimeChainPvpController::class, 'submit']);
+            Route::post('rooms/{code}/anime-chain/forfeit', [AnimeChainPvpController::class, 'forfeit']);
+            Route::post('rooms/{code}/tic-tac-toe/move', [AnimeTicTacToePvpController::class, 'move']);
+            Route::post('rooms/{code}/tic-tac-toe/forfeit', [AnimeTicTacToePvpController::class, 'forfeit']);
+            Route::post('rooms/{code}/the-floor/guess', [TheFloorPvpController::class, 'guess']);
+            Route::post('rooms/{code}/the-floor/pass', [TheFloorPvpController::class, 'pass']);
+            Route::post('rooms/{code}/the-floor/forfeit', [TheFloorPvpController::class, 'forfeit']);
+            Route::post('rooms/{code}/fibbage/lie', [AnimeFibbageController::class, 'lie']);
+            Route::post('rooms/{code}/fibbage/vote', [AnimeFibbageController::class, 'vote']);
+            Route::post('rooms/{code}/fibbage/leave', [AnimeFibbageController::class, 'leave']);
+            Route::delete('queue/leave', [MultiplayerController::class, 'leaveQueue']);
+        });
 
-        Route::get('rooms/{code}/anime-blitz/state', [AnimeBlitzPvpController::class, 'state']);
-        Route::post('rooms/{code}/anime-blitz/answer', [AnimeBlitzPvpController::class, 'answer']);
-        Route::post('rooms/{code}/anime-blitz/tick', [AnimeBlitzPvpController::class, 'tick']);
-        Route::post('rooms/{code}/anime-blitz/forfeit', [AnimeBlitzPvpController::class, 'forfeit']);
-
-        Route::get('rooms/{code}/anime-chain/state', [AnimeChainPvpController::class, 'state']);
-        Route::get('rooms/{code}/anime-chain/suggest', [AnimeChainPvpController::class, 'suggest']);
-        Route::post('rooms/{code}/anime-chain/submit', [AnimeChainPvpController::class, 'submit']);
-        Route::post('rooms/{code}/anime-chain/tick', [AnimeChainPvpController::class, 'tick']);
-        Route::post('rooms/{code}/anime-chain/forfeit', [AnimeChainPvpController::class, 'forfeit']);
-
-        Route::get('rooms/{code}/tic-tac-toe/state', [AnimeTicTacToePvpController::class, 'state']);
-        Route::get('rooms/{code}/tic-tac-toe/suggest', [AnimeTicTacToePvpController::class, 'suggest']);
-        Route::post('rooms/{code}/tic-tac-toe/move', [AnimeTicTacToePvpController::class, 'move']);
-        Route::post('rooms/{code}/tic-tac-toe/tick', [AnimeTicTacToePvpController::class, 'tick']);
-        Route::post('rooms/{code}/tic-tac-toe/forfeit', [AnimeTicTacToePvpController::class, 'forfeit']);
-
-        Route::get('rooms/{code}/the-floor/state', [TheFloorPvpController::class, 'state']);
-        Route::get('rooms/{code}/the-floor/suggest', [TheFloorPvpController::class, 'suggest']);
-        Route::post('rooms/{code}/the-floor/guess', [TheFloorPvpController::class, 'guess']);
-        Route::post('rooms/{code}/the-floor/pass', [TheFloorPvpController::class, 'pass']);
-        Route::post('rooms/{code}/the-floor/tick', [TheFloorPvpController::class, 'tick']);
-        Route::post('rooms/{code}/the-floor/forfeit', [TheFloorPvpController::class, 'forfeit']);
-
-        Route::get('rooms/{code}/fibbage/state', [AnimeFibbageController::class, 'state']);
-        Route::post('rooms/{code}/fibbage/lie', [AnimeFibbageController::class, 'lie']);
-        Route::post('rooms/{code}/fibbage/vote', [AnimeFibbageController::class, 'vote']);
-        Route::post('rooms/{code}/fibbage/tick', [AnimeFibbageController::class, 'tick']);
-        Route::post('rooms/{code}/fibbage/leave', [AnimeFibbageController::class, 'leave']);
-
-        Route::post('queue/join', [MultiplayerController::class, 'joinQueue']);
-        Route::delete('queue/leave', [MultiplayerController::class, 'leaveQueue']);
-        Route::get('queue/status', [MultiplayerController::class, 'queueStatus']);
+        // Reads, autocomplete and the clock tick every client in a room fires.
+        Route::middleware('throttle:game-poll')->group(function () {
+            Route::get('active-room', [MultiplayerController::class, 'activeRoom']);
+            Route::get('rooms/{code}/preview', [MultiplayerController::class, 'preview']);
+            Route::get('rooms/{code}', [MultiplayerController::class, 'show']);
+            Route::get('rooms/{code}/poster-snipe/state', [PosterSnipePvpController::class, 'state']);
+            Route::post('rooms/{code}/poster-snipe/tick', [PosterSnipePvpController::class, 'tick']);
+            Route::get('rooms/{code}/anime-blitz/state', [AnimeBlitzPvpController::class, 'state']);
+            Route::post('rooms/{code}/anime-blitz/tick', [AnimeBlitzPvpController::class, 'tick']);
+            Route::get('rooms/{code}/anime-chain/state', [AnimeChainPvpController::class, 'state']);
+            Route::get('rooms/{code}/anime-chain/suggest', [AnimeChainPvpController::class, 'suggest']);
+            Route::post('rooms/{code}/anime-chain/tick', [AnimeChainPvpController::class, 'tick']);
+            Route::get('rooms/{code}/tic-tac-toe/state', [AnimeTicTacToePvpController::class, 'state']);
+            Route::get('rooms/{code}/tic-tac-toe/suggest', [AnimeTicTacToePvpController::class, 'suggest']);
+            Route::post('rooms/{code}/tic-tac-toe/tick', [AnimeTicTacToePvpController::class, 'tick']);
+            Route::get('rooms/{code}/the-floor/state', [TheFloorPvpController::class, 'state']);
+            Route::get('rooms/{code}/the-floor/suggest', [TheFloorPvpController::class, 'suggest']);
+            Route::post('rooms/{code}/the-floor/tick', [TheFloorPvpController::class, 'tick']);
+            Route::get('rooms/{code}/fibbage/state', [AnimeFibbageController::class, 'state']);
+            Route::post('rooms/{code}/fibbage/tick', [AnimeFibbageController::class, 'tick']);
+            Route::get('queue/status', [MultiplayerController::class, 'queueStatus']);
+        });
     });
 
     Route::prefix('mascot')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {

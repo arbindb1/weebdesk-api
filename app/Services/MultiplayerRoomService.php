@@ -353,7 +353,7 @@ class MultiplayerRoomService
 
     public function findRoom(string $code): GameRoom
     {
-        return GameRoom::where('code', strtoupper($code))->firstOrFail();
+        return GameRoom::where('code', strtoupper($code))->first() ?? abort(404, 'Room not found.');
     }
 
     public function activeParticipant(PlayerProgression $player, string $code): ?GameRoomPlayer
@@ -425,7 +425,7 @@ class MultiplayerRoomService
 
     private function lockedRoom(string $code): GameRoom
     {
-        return GameRoom::where('code', strtoupper($code))->lockForUpdate()->firstOrFail();
+        return GameRoom::where('code', strtoupper($code))->lockForUpdate()->first() ?? abort(404, 'Room not found.');
     }
 
     private function participant(GameRoom $room, PlayerProgression $player): GameRoomPlayer

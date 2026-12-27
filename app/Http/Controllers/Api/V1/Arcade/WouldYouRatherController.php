@@ -8,12 +8,15 @@ use App\Http\Requests\Arcade\WouldYouRatherVoteRequest;
 use App\Http\Resources\WyrPromptResource;
 use App\Http\Resources\WyrResultResource;
 use App\Models\WyrPrompt;
+use App\Services\ProgressionService;
 use App\Support\ExcludeIds;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class WouldYouRatherController extends Controller
 {
     private const BATCH = 20;
+
+    public function __construct(private readonly ProgressionService $progression) {}
 
     public function index(WouldYouRatherIndexRequest $request): AnonymousResourceCollection
     {
@@ -28,6 +31,8 @@ class WouldYouRatherController extends Controller
 
         // A single UPDATE ... SET votes = votes + 1, so no votes are lost.
         $prompt->increment($request->input('choice') === 'a' ? 'votes_a' : 'votes_b');
+
+        $this->progression->markPlayed($request->attributes->get('guest_uuid'), 'would_you_rather');
 
         return new WyrResultResource($prompt->refresh());
     }

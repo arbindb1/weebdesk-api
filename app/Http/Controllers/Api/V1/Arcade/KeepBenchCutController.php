@@ -9,12 +9,15 @@ use App\Http\Resources\KbcResultResource;
 use App\Http\Resources\KbcTrioResource;
 use App\Models\Character;
 use App\Models\KbcTrio;
+use App\Services\ProgressionService;
 use App\Support\ExcludeIds;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class KeepBenchCutController extends Controller
 {
     private const BATCH = 10;
+
+    public function __construct(private readonly ProgressionService $progression) {}
 
     public function index(KeepBenchCutIndexRequest $request): AnonymousResourceCollection
     {
@@ -50,10 +53,13 @@ class KeepBenchCutController extends Controller
     {
         $trio = KbcTrio::query()->findOrFail($request->integer('trio_id'));
 
-        return new KbcResultResource($trio->recordVote([
+        $result = $trio->recordVote([
             'keep' => $request->integer('keep_id'),
             'bench' => $request->integer('bench_id'),
             'cut' => $request->integer('cut_id'),
-        ]));
+        ]);
+        $this->progression->markPlayed($request->attributes->get('guest_uuid'), 'keep_bench_cut');
+
+        return new KbcResultResource($result);
     }
 }
