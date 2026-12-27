@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\V1\Multiplayer\MultiplayerController;
 use App\Http\Controllers\Api\V1\PassAndPlay\CharadesController;
 use App\Http\Controllers\Api\V1\PassAndPlay\PassTheBombController;
 use App\Http\Controllers\Api\V1\PassAndPlay\WeebFeudController;
+use App\Http\Controllers\Api\V1\PassAndPlayController;
 use App\Http\Controllers\Api\V1\PosterSnipePvpController;
 use App\Http\Controllers\Api\V1\ProgressionController;
 use App\Http\Controllers\Api\V1\TheFloorPvpController;
@@ -117,6 +118,13 @@ Route::prefix('v1')->group(function () {
         Route::get('bomb/prompts', [PassTheBombController::class, 'index']);
         Route::get('charades/cards', [CharadesController::class, 'cards']);
         Route::get('weeb-feud/questions', [WeebFeudController::class, 'index']);
+
+        // Unified party-deck API (Phase 4A).
+        Route::get('decks', [PassAndPlayController::class, 'decks']);
+        Route::get('forehead-charades/deck', [PassAndPlayController::class, 'foreheadCharades']);
+        Route::get('pass-the-bomb/prompts', [PassAndPlayController::class, 'passTheBomb']);
+        Route::get('family-feud/boards', [PassAndPlayController::class, 'familyFeud']);
+        Route::post('complete', [PassAndPlayController::class, 'complete'])->middleware('throttle:20,1');
     });
 
     // XP, levels, coins and streaks — guest-identified, rewards computed server-side.
