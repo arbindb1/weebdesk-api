@@ -3,13 +3,17 @@
 namespace App\Http\Resources;
 
 use App\Models\AuctionCharacter;
+use App\Models\ImposterPlayer;
 use App\Models\ImposterRoom;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Sanitized room state for one viewer. The secret character is only shown to crew,
- * and character / imposter identity stay hidden from the imposter until the round is finished.
+ * and character / imposter identity stay hidden from the imposter until the round is over.
+ *
+ * Players are addressed by their room-local id. A guest UUID is that player's login
+ * credential, so it must never appear in here.
  *
  * @mixin ImposterRoom
  */
@@ -28,65 +32,76 @@ class ImposterRoomResource extends JsonResource
         $finished = $room->status === ImposterRoom::STATUS_FINISHED;
         $inRound = $room->status === ImposterRoom::STATUS_CLUES || $room->status === ImposterRoom::STATUS_VOTING;
         $isImposter = $room->imposter_uuid !== null && $room->imposter_uuid === $this->viewer;
-        $character = $room->character;
-
-        $role = null;
-        if ($inRound || $finished) {
-            $role = $isImposter ? 'imposter' : 'crew';
-        }
-
-        $secret = null;
-        if ($character !== null && ($finished || ($inRound && ! $isImposter))) {
-            $secret = $this->characterPayload($character);
-        }
-
-        $active = $room->activePlayerUuid();
-        $activeName = $active === null ? null : $room->players->firstWhere('player_uuid', $active)?->player_name;
 
         return [
             'code' => $room->code,
-            'status' => $room->status,
-            'clue_cycles' => $room->clue_cycles,
-            'imposter_hint_enabled' => $room->imposter_hint_enabled,
-            'my_uuid' => $this->viewer,
-            'is_host' => $room->host_uuid === $this->viewer,
-            'my_role' => $role,
-            'secret_character' => $secret,
-            'imposter_hint' => $isImposter && $inRound ? $room->imposter_hint : null,
-            'players' => $room->players->map(fn ($p): array => [
-                'uuid' => $p->player_uuid,
-                'name' => $p->player_name,
-                'is_host' => $p->player_uuid === $room->host_uuid,
-            ])->values()->all(),
-            'turn' => $room->status === ImposterRoom::STATUS_CLUES ? [
-                'player_uuid' => $active,
-                'player_name' => $activeName,
-                'cycle' => intdiv($room->current_turn_index, max(1, count($room->turn_order_json))) + 1,
-                'turn_number' => $room->current_turn_index + 1,
-                'total_turns' => $room->totalTurns(),
-            ] : null,
-            'turn_order' => $room->turn_order_json,
-            'ends_at' => $room->turn_ends_at?->toIso8601String(),
+            'status' => $finished ? 'result' : $room->status,
+            'host_id' => $room->playerId($room->host_uuid),
+            'me_id' => $room->playerId($this->viewer),
+            'clue_rounds' => $room->clue_cycles,
+            'imposter_hint' => $room->imposter_hint_enabled,
+            'round' => count($room->used_character_ids_json),
+            'turn_player_id' => $room->playerId($room->activePlayerUuid()),
+            'turn_ends_at' => $room->turn_ends_at?->toIso8601String(),
+            'server_now' => now()->toIso8601String(),
+            'players' => $this->speakingOrder($room),
             'clues' => array_map(fn (array $c): array => [
-                'cycle' => $c['cycle'],
-                'player_uuid' => $c['player_uuid'],
+                'player_id' => $c['player_id'] ?? $room->playerId($c['player_uuid']),
                 'player_name' => $c['player_name'],
+                'cycle' => $c['cycle'],
                 'word' => $c['word'],
             ], $room->clues_json),
-            'voted_uuids' => array_keys($room->votes_json),
-            'my_vote' => $room->votes_json[$this->viewer] ?? null,
-            'result' => $finished ? $room->result_json : null,
-            'revealed_character' => $finished && $character !== null ? $this->characterPayload($character) : null,
+            'me' => $inRound || $finished ? [
+                'role' => $isImposter ? 'imposter' : 'crew',
+                'character' => $finished || ! $isImposter ? $this->characterPayload($room->character) : null,
+                'hint' => $isImposter && $inRound ? $room->imposter_hint : null,
+            ] : null,
+            'result' => $finished && $room->result_json !== null ? $this->resultPayload($room) : null,
         ];
     }
 
-    /** @return array{id: int, name: string, anime_title: string, image_url: string|null} */
-    private function characterPayload(AuctionCharacter $c): array
+    /** @return list<array{id: int, name: string, has_voted: bool}> */
+    private function speakingOrder(ImposterRoom $room): array
     {
+        $order = array_flip($room->turn_order_json);
+
+        return $room->players
+            ->sortBy(fn (ImposterPlayer $p, int $joined): int => $order[$p->player_uuid] ?? 100 + $joined)
+            ->map(fn (ImposterPlayer $p): array => [
+                'id' => $p->id,
+                'name' => $p->player_name,
+                'has_voted' => isset($room->votes_json[$p->player_uuid]),
+            ])->values()->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function resultPayload(ImposterRoom $room): array
+    {
+        $result = $room->result_json;
+        $votes = [];
+        foreach ($result['vote_counts'] as $uuid => $count) {
+            if (($id = $room->playerId($uuid)) !== null) {
+                $votes[$id] = $count;
+            }
+        }
+
         return [
-            'id' => $c->id,
+            'imposter_id' => $result['imposter_id'] ?? $room->playerId($result['imposter_uuid']),
+            'imposter_name' => $result['imposter_name'] ?? null,
+            'voted_out_id' => $room->playerId($result['voted_out_uuid']),
+            'caught' => $result['caught'],
+            'winner' => $result['winner_side'],
+            'character' => $this->characterPayload($room->character),
+            'votes' => (object) $votes,
+        ];
+    }
+
+    /** @return array{name: string, series: string, image_url: string|null}|null */
+    private function characterPayload(?AuctionCharacter $c): ?array
+    {
+        return $c === null ? null : [
             'name' => $c->name,
-            'anime_title' => $c->anime_title,
+            'series' => $c->anime_title,
             'image_url' => $c->image_url,
         ];
     }

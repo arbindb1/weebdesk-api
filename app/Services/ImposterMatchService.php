@@ -18,6 +18,8 @@ class ImposterMatchService
 
     public const SKIPPED_WORD = '...';
 
+    public function __construct(private readonly ProgressionService $progression) {}
+
     public function create(string $uuid, string $name, int $clueCycles, bool $hintEnabled): ImposterRoom
     {
         return DB::transaction(function () use ($uuid, $name, $clueCycles, $hintEnabled): ImposterRoom {
@@ -129,9 +131,73 @@ class ImposterMatchService
         });
     }
 
-    public function vote(string $code, string $uuid, string $targetUuid): ImposterRoom
+    /**
+     * Removes a player. In a live round the match goes on without them, unless they were
+     * the imposter (crew wins) or too few players are left (back to the lobby).
+     */
+    public function leave(string $code, string $uuid): void
     {
-        return DB::transaction(function () use ($code, $uuid, $targetUuid): ImposterRoom {
+        DB::transaction(function () use ($code, $uuid): void {
+            $room = $this->lock($code);
+            $leaver = $room->players->firstWhere('player_uuid', $uuid);
+            if ($leaver === null) {
+                return;
+            }
+
+            $this->resolveExpired($room);
+            $live = in_array($room->status, [ImposterRoom::STATUS_CLUES, ImposterRoom::STATUS_VOTING], true);
+
+            // Settled before the row goes, so the result still names the imposter.
+            if ($live && $room->imposter_uuid === $uuid) {
+                $this->finish($room, $uuid, []);
+                $live = false;
+            }
+
+            $leaver->delete();
+            $room->load('players');
+
+            if ($room->players->isEmpty()) {
+                $room->delete();
+
+                return;
+            }
+            if ($room->host_uuid === $uuid) {
+                $room->host_uuid = $room->players->first()->player_uuid;
+            }
+
+            if ($live && $room->players->count() < ImposterRoom::MIN_PLAYERS) {
+                $room->status = ImposterRoom::STATUS_LOBBY;
+                $room->turn_ends_at = null;
+            } elseif ($live && $room->status === ImposterRoom::STATUS_CLUES) {
+                $this->skipDeparted($room);
+            } elseif ($live) {
+                // Votes by or for the leaver are void; those voters may pick again.
+                $room->votes_json = array_filter(
+                    $room->votes_json,
+                    fn (string $target, string $voter): bool => $target !== $uuid && $voter !== $uuid,
+                    ARRAY_FILTER_USE_BOTH,
+                );
+                if (count($room->votes_json) >= $room->players->count()) {
+                    $this->tally($room);
+                }
+            }
+
+            $room->save();
+        });
+    }
+
+    public function randomCharacter(): AuctionCharacter
+    {
+        return AuctionCharacter::query()
+            ->whereNotNull('image_url')->where('image_url', '!=', '')
+            ->inRandomOrder()->first()
+            ?? abort(503, 'The character pool is not seeded.');
+    }
+
+    /** @param  int  $targetId  room-local player id */
+    public function vote(string $code, string $uuid, int $targetId): ImposterRoom
+    {
+        return DB::transaction(function () use ($code, $uuid, $targetId): ImposterRoom {
             $room = $this->lock($code);
             abort_if(! $room->hasPlayer($uuid), 403, 'You are not a player in this room.');
 
@@ -139,11 +205,12 @@ class ImposterMatchService
 
             abort_if($room->status !== ImposterRoom::STATUS_VOTING, 409, 'Voting is not open in this room.');
 
-            if ($uuid === $targetUuid) {
-                throw ValidationException::withMessages(['target_uuid' => 'You cannot vote for yourself.']);
+            $targetUuid = $room->players->firstWhere('id', $targetId)?->player_uuid;
+            if ($targetUuid === null) {
+                throw ValidationException::withMessages(['target_id' => 'That player is not in this room.']);
             }
-            if (! $room->hasPlayer($targetUuid)) {
-                throw ValidationException::withMessages(['target_uuid' => 'That player is not in this room.']);
+            if ($uuid === $targetUuid) {
+                throw ValidationException::withMessages(['target_id' => 'You cannot vote for yourself.']);
             }
 
             abort_if(isset($room->votes_json[$uuid]), 409, 'Your vote is already locked in.');
@@ -189,18 +256,28 @@ class ImposterMatchService
         $room->clues_json = [...$room->clues_json, [
             'cycle' => intdiv($room->current_turn_index, $count) + 1,
             'player_uuid' => $uuid,
+            'player_id' => $room->playerId($uuid),
             'player_name' => $room->players->firstWhere('player_uuid', $uuid)->player_name ?? '',
             'word' => $word,
             'normalized_word' => $normalized,
         ]];
 
         $room->current_turn_index++;
+        $room->turn_ends_at = now()->addSeconds(ImposterRoom::CLUE_SECONDS);
+        $this->skipDeparted($room);
+    }
+
+    /** Passes over turns of players who left; flips to voting after the last turn. */
+    private function skipDeparted(ImposterRoom $room): void
+    {
+        while ($room->current_turn_index < $room->totalTurns() && ! $room->hasPlayer((string) $room->activePlayerUuid())) {
+            $room->current_turn_index++;
+            $room->turn_ends_at = now()->addSeconds(ImposterRoom::CLUE_SECONDS);
+        }
 
         if ($room->current_turn_index >= $room->totalTurns()) {
             $room->status = ImposterRoom::STATUS_VOTING;
             $room->turn_ends_at = now()->addSeconds(ImposterRoom::VOTE_SECONDS);
-        } else {
-            $room->turn_ends_at = now()->addSeconds(ImposterRoom::CLUE_SECONDS);
         }
     }
 
@@ -212,7 +289,12 @@ class ImposterMatchService
 
         $top = array_key_first($counts);
         $unique = $top !== null && (count($counts) === 1 || array_values($counts)[0] > array_values($counts)[1]);
-        $votedOut = $unique ? (string) $top : null;
+        $this->finish($room, $unique ? (string) $top : null, $counts);
+    }
+
+    /** @param  array<string, int>  $counts */
+    private function finish(ImposterRoom $room, ?string $votedOut, array $counts): void
+    {
         $caught = $votedOut !== null && $votedOut === $room->imposter_uuid;
 
         $room->result_json = [
@@ -220,10 +302,15 @@ class ImposterMatchService
             'winner_side' => $caught ? 'crew' : 'imposter',
             'voted_out_uuid' => $votedOut,
             'imposter_uuid' => (string) $room->imposter_uuid,
+            'imposter_id' => $room->playerId($room->imposter_uuid),
+            'imposter_name' => $room->players->firstWhere('player_uuid', $room->imposter_uuid)?->player_name,
             'vote_counts' => $counts,
         ];
         $room->status = ImposterRoom::STATUS_FINISHED;
         $room->turn_ends_at = null;
+
+        // Streak credit for players who actually voted, not for idle ones.
+        $this->progression->markPartyPlayed(array_keys($room->votes_json), 'anime_imposter');
     }
 
     private function beginRound(ImposterRoom $room): void

@@ -19,6 +19,8 @@ class GuessWhoMatchService
 
     public const BOT_NAME = 'Guess Who Bot';
 
+    public function __construct(private readonly ProgressionService $progression) {}
+
     public function create(string $uuid, string $name, bool $vsBot): GuessWhoMatch
     {
         $board = GuessWhoCharacter::query()
@@ -204,6 +206,7 @@ class GuessWhoMatchService
         $match->winner_uuid = $winner === 'p1' ? $match->p1_uuid : $match->p2_uuid;
         $match->current_turn_uuid = null;
         $match->turn_ends_at = null;
+        $this->progression->markPartyPlayed([$match->p1_uuid, $match->p2_uuid], 'anime_guess_who');
     }
 
     private function passTurn(GuessWhoMatch $match): void

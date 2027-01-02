@@ -18,6 +18,8 @@ class AuctionMatchService
 
     public const BOT_NAME = 'Auction Bot';
 
+    public function __construct(private readonly ProgressionService $progression) {}
+
     public function create(string $uuid, string $name, bool $vsBot): AuctionMatch
     {
         $lots = AuctionCharacter::query()
@@ -218,6 +220,7 @@ class AuctionMatchService
         $match->battle_result_json = $this->battle($match->p1_squad_json, $match->p2_squad_json);
         $match->status = AuctionMatch::STATUS_BATTLE;
         $match->lot_ends_at = null;
+        $this->progression->markPartyPlayed([$match->p1_uuid, $match->p2_uuid], 'squad_auction');
     }
 
     /**

@@ -10,11 +10,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** The six-layer cosplay mascot: catalog, coin unlocks and equipped layers. */
+/** The layered cosplay mascot: catalog, coin unlocks and equipped layers. */
 class MascotWardrobeService
 {
     /** In render order, back to front. */
-    public const SLOTS = ['background', 'base', 'outfit', 'headwear', 'accessory', 'frame'];
+    public const SLOTS = ['background', 'base', 'outfit', 'face', 'headwear', 'accessory', 'aura', 'frame'];
 
     private const STARTERS = ['base_classic', 'bg_guild_slate', 'outfit_recruit_tunic', 'frame_guild_basic'];
 

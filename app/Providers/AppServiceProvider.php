@@ -63,6 +63,17 @@ class AppServiceProvider extends ServiceProvider
             });
         }
 
+        // Stops password guessing. Keyed by email + IP so nobody can lock out another player.
+        RateLimiter::for('auth', function (Request $request): array {
+            $email = $request->input('email');
+            $account = is_string($email) ? hash('sha256', mb_strtolower(trim($email))) : 'none';
+
+            return [
+                Limit::perMinute(config('rate_limits.auth.per_account'))->by("auth:account:{$account}:".$request->ip()),
+                Limit::perMinute(config('rate_limits.auth.per_ip'))->by('auth:ip:'.$request->ip()),
+            ];
+        });
+
         RateLimiter::for('community', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.community.per_minute'))
             ->by('community:'.($request->user('sanctum')?->getAuthIdentifier() ?? $request->ip())));
     }

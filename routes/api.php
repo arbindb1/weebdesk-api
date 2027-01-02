@@ -43,7 +43,7 @@ Route::prefix('v1')->group(function () {
     // Unthrottled on purpose: the limiter lives in the database cache, so it would turn a 503 into a 500.
     Route::get('health', HealthController::class);
 
-    Route::prefix('auth')->group(function () {
+    Route::prefix('auth')->middleware('throttle:auth')->group(function () {
         Route::post('register', [AuthController::class, 'register']);
         Route::post('login', [AuthController::class, 'login']);
         Route::post('logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
@@ -106,6 +106,7 @@ Route::prefix('v1')->group(function () {
             Route::post('{code}/guess', [GuessWhoController::class, 'guess']);
         });
 
+        Route::get('imposter/characters/random', [ImposterController::class, 'randomCharacter']);
         Route::prefix('imposter/rooms')->group(function () {
             Route::post('/', [ImposterController::class, 'store']);
             Route::get('{code}', [ImposterController::class, 'show']);
@@ -113,7 +114,8 @@ Route::prefix('v1')->group(function () {
             Route::post('{code}/start', [ImposterController::class, 'start']);
             Route::post('{code}/clue', [ImposterController::class, 'clue']);
             Route::post('{code}/vote', [ImposterController::class, 'vote']);
-            Route::post('{code}/next-round', [ImposterController::class, 'nextRound']);
+            Route::post('{code}/next', [ImposterController::class, 'nextRound']);
+            Route::post('{code}/leave', [ImposterController::class, 'leave']);
         });
     });
 
@@ -138,6 +140,7 @@ Route::prefix('v1')->group(function () {
         Route::get('me', [ProgressionController::class, 'me']);
         Route::post('record-match', [ProgressionController::class, 'recordMatch']);
         Route::put('license-tier', [ProgressionController::class, 'updateLicenseTier']);
+        Route::post('quests/{key}/claim', [ProgressionController::class, 'claimQuest'])->where('key', '[a-z0-9_]{1,40}');
     });
 
     Route::prefix('leagues')->middleware(['guest.uuid', 'throttle:arcade'])->group(function () {

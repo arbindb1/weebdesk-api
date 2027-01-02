@@ -14,6 +14,6 @@ class ImposterVoteRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return ['target_uuid' => ['required', 'uuid']];
+        return ['target_id' => ['required', 'integer']];
     }
 }

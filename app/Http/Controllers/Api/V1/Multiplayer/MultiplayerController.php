@@ -48,15 +48,11 @@ class MultiplayerController extends Controller
         $data = $request->validate([
             'game_type' => ['required', Rule::in(MultiplayerRoomService::GAME_TYPES)],
             'mode' => ['required', Rule::in(MultiplayerRoomService::MODES)],
-            'is_ranked' => ['nullable', 'boolean'],
             'settings' => ['nullable', 'array'],
         ]);
         $player = $this->player($request);
-        $room = $this->rooms->createRoom(
-            $player, $data['game_type'], $data['mode'],
-            $request->boolean('is_ranked') && $data['mode'] === 'pvp_1v1',
-            $data['settings'] ?? [],
-        );
+        // Only matchmaking makes ranked rooms: a private one is an Elo farm for two phones.
+        $room = $this->rooms->createRoom($player, $data['game_type'], $data['mode'], settings: $data['settings'] ?? []);
 
         return $this->room($room, $player, 201);
     }

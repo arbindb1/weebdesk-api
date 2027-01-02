@@ -19,13 +19,13 @@ function wardrobePlayer(array $headers, array $attributes): PlayerProgression
     return PlayerProgression::create(['guest_uuid' => $headers['X-Guest-UUID']] + $attributes);
 }
 
-test('seeding twice keeps one row per slug across all six slots', function () {
+test('seeding twice keeps one row per slug across every slot', function () {
     $this->seed(MascotItemSeeder::class);
 
-    expect(MascotItem::count())->toBe(29)
+    expect(MascotItem::count())->toBe(57)
         ->and(MascotItem::where('is_default', true)->count())->toBe(4)
         ->and(MascotItem::query()->get()->countBy('slot')->sortKeys()->all())
-        ->toBe(['accessory' => 5, 'background' => 5, 'base' => 5, 'frame' => 4, 'headwear' => 5, 'outfit' => 5]);
+        ->toBe(['accessory' => 10, 'aura' => 6, 'background' => 5, 'base' => 5, 'face' => 6, 'frame' => 4, 'headwear' => 10, 'outfit' => 11]);
 });
 
 test('wardrobe returns the catalog with starter layers equipped', function () {
@@ -35,7 +35,7 @@ test('wardrobe returns the catalog with starter layers equipped', function () {
         ->assertOk()
         ->assertJsonPath('data.coins', 0)
         ->assertJsonPath('data.level', 1)
-        ->assertJsonPath('data.slots', ['background', 'base', 'outfit', 'headwear', 'accessory', 'frame'])
+        ->assertJsonPath('data.slots', ['background', 'base', 'outfit', 'face', 'headwear', 'accessory', 'aura', 'frame'])
         ->assertJsonPath('data.loadout.base.slug', 'base_classic')
         ->assertJsonPath('data.loadout.background.slug', 'bg_guild_slate')
         ->assertJsonPath('data.loadout.outfit.slug', 'outfit_recruit_tunic')
@@ -43,7 +43,7 @@ test('wardrobe returns the catalog with starter layers equipped', function () {
         ->assertJsonPath('data.loadout.headwear', null)
         ->assertJsonPath('data.loadout.accessory', null)
         ->assertJsonPath('data.loadout.base.metadata.primary_hex', '#FDE7D3')
-        ->assertJsonCount(29, 'data.catalog')
+        ->assertJsonCount(57, 'data.catalog')
         ->assertJsonStructure(['data' => ['catalog' => [[
             'slug', 'name', 'slot', 'rarity', 'price_coins', 'unlock_level', 'is_default',
             'asset_key', 'metadata', 'is_owned', 'is_equipped', 'can_afford', 'meets_level',
@@ -143,7 +143,7 @@ test('loadout rejects a bare base, unowned items and wrong slots without changin
 
 test('progression and leagues expose the compact loadout without extra queries per player', function () {
     $headers = guest();
-    $empty = array_fill_keys(['background', 'base', 'outfit', 'headwear', 'accessory', 'frame'], null);
+    $empty = array_fill_keys(['background', 'base', 'outfit', 'face', 'headwear', 'accessory', 'aura', 'frame'], null);
 
     $this->getJson('/api/v1/progression/me', $headers)->assertOk()->assertJsonPath('data.mascot_loadout', $empty);
 

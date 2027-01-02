@@ -17,6 +17,12 @@ return [
         'players_per_ip' => (int) env('RATE_LIMIT_GAME_PLAYERS_PER_IP', 10),
     ],
 
+    // Login and register, per minute: per email + IP, and a wider per-IP cap.
+    'auth' => [
+        'per_account' => (int) env('RATE_LIMIT_AUTH_PER_ACCOUNT', 5),
+        'per_ip' => (int) env('RATE_LIMIT_AUTH_PER_IP', 30),
+    ],
+
     'community' => [
         'per_minute' => (int) env('RATE_LIMIT_COMMUNITY', 120),
     ],

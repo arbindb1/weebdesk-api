@@ -126,8 +126,26 @@ class MultiplayerRoomService
         return $room;
     }
 
+    /**
+     * Leaving a live match forfeits it: deleting the seat would dodge the loss and
+     * leave the opponent in a match that can never be settled.
+     */
     public function leaveRoom(PlayerProgression $player, string $code): GameRoom
     {
+        $live = $this->findRoom($code);
+        if ($live->state !== null && in_array($live->status, ['countdown', 'in_progress'], true)) {
+            match ($live->game_type) {
+                PosterSnipeMatchService::GAME_TYPE => app(PosterSnipeMatchService::class)->forfeit($live, $player),
+                AnimeBlitzMatchService::GAME_TYPE => app(AnimeBlitzMatchService::class)->forfeit($live, $player),
+                AnimeChainMatchService::GAME_TYPE => app(AnimeChainMatchService::class)->forfeit($live, $player),
+                TheFloorMatchService::GAME_TYPE => app(TheFloorMatchService::class)->forfeit($live, $player),
+                AnimeTicTacToeMatchService::GAME_TYPE => app(AnimeTicTacToeMatchService::class)->forfeit($live, $player),
+                AnimeFibbageMatchService::GAME_TYPE => app(AnimeFibbageMatchService::class)->leaveMatch($live, $player),
+            };
+
+            return $live->refresh();
+        }
+
         $room = DB::transaction(function () use ($player, $code) {
             $room = $this->lockedRoom($code);
             $this->participant($room, $player)->delete();

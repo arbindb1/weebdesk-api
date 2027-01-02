@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RecordMatchRequest;
 use App\Http\Requests\UpdateLicenseTierRequest;
+use App\Services\DailyQuestService;
 use App\Services\MascotWardrobeService;
 use App\Services\ProgressionService;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +16,7 @@ class ProgressionController extends Controller
     public function __construct(
         private readonly ProgressionService $progression,
         private readonly MascotWardrobeService $wardrobe,
+        private readonly DailyQuestService $quests,
     ) {}
 
     public function me(Request $request): JsonResponse
@@ -24,12 +26,21 @@ class ProgressionController extends Controller
         return response()->json(['data' => [
             ...$this->progression->snapshot($p),
             'played_today' => $this->progression->playedToday($p),
+            'daily_quests' => $this->quests->board($p),
             'license_tier' => $p->license_tier ?? $p->rank_tier,
             'license_tiers' => ProgressionService::licenseTiers(),
             'mascot_loadout' => $this->wardrobe->compactLoadout($p),
             'recent_transactions' => $p->transactions()->latest('id')->limit(10)
                 ->get(['source', 'xp_delta', 'coins_delta', 'metadata', 'created_at']),
         ]]);
+    }
+
+    /** Pays out one finished daily quest, or the all-clear bonus (`all_clear`). */
+    public function claimQuest(Request $request, string $key): JsonResponse
+    {
+        $player = $this->progression->forGuest($request->attributes->get('guest_uuid'));
+
+        return response()->json(['data' => $this->quests->claim($player, $key)]);
     }
 
     /** Equips a Guild License card finish, up to the highest one the level has unlocked. */

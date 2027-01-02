@@ -46,8 +46,8 @@ test('anime imposter rooms accept player_name and the older nickname keys', func
     $code = $this->postJson('/api/v1/arcade/imposter/rooms', ['nickname' => 'Len', 'clue_rounds' => 1, 'imposter_hint' => true], qaPlayer())
         ->assertCreated()
         ->assertJsonPath('data.players.0.name', 'Len')
-        ->assertJsonPath('data.clue_cycles', 1)
-        ->assertJsonPath('data.imposter_hint_enabled', true)
+        ->assertJsonPath('data.clue_rounds', 1)
+        ->assertJsonPath('data.imposter_hint', true)
         ->json('data.code');
 
     $this->postJson("/api/v1/arcade/imposter/rooms/{$code}/join", ['nickname' => 'Kai'], qaPlayer())

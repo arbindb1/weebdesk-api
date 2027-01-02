@@ -12,6 +12,7 @@ use App\Models\ImposterRoom;
 use App\Services\ImposterMatchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ImposterController extends Controller
 {
@@ -64,7 +65,7 @@ class ImposterController extends Controller
     {
         $uuid = $this->guest($request);
 
-        return $this->respond($this->imposter->vote($code, $uuid, $request->string('target_uuid')->value()), $uuid);
+        return $this->respond($this->imposter->vote($code, $uuid, $request->integer('target_id')), $uuid);
     }
 
     public function nextRound(Request $request, string $code): ImposterRoomResource
@@ -72,6 +73,26 @@ class ImposterController extends Controller
         $uuid = $this->guest($request);
 
         return $this->respond($this->imposter->nextRound($code, $uuid), $uuid);
+    }
+
+    /** Best effort for the caller: leaving a room twice is fine. */
+    public function leave(Request $request, string $code): Response
+    {
+        $this->imposter->leave($code, $this->guest($request));
+
+        return response()->noContent();
+    }
+
+    /** One secret character for the offline Pass the Phone mode. */
+    public function randomCharacter(): JsonResponse
+    {
+        $character = $this->imposter->randomCharacter();
+
+        return response()->json(['data' => [
+            'name' => $character->name,
+            'series' => $character->anime_title,
+            'image_url' => $character->image_url,
+        ]]);
     }
 
     private function respond(ImposterRoom $room, string $uuid): ImposterRoomResource

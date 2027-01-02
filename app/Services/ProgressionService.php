@@ -14,6 +14,14 @@ class ProgressionService
 
     public const MAX_MATCH_COINS = 50;
 
+    /** Plays of one game per UTC day that pay in full; later ones pay a quarter. */
+    public const FULL_REWARD_PLAYS = 15;
+
+    public const MAX_STREAK_FREEZES = 2;
+
+    /** Every this many streak days earns one freeze. */
+    public const FREEZE_EVERY_DAYS = 7;
+
     /** Opinion games: they count for history and the streak, never for levelling. */
     public const NON_XP_SOURCES = ['would_you_rather', 'keep_bench_cut'];
 
@@ -81,12 +89,24 @@ class ProgressionService
         return array_reverse(array_flip(self::RANKS), true);
     }
 
-    /** Stored streak while it can still be extended (played today or yesterday, UTC), else 0. */
+    /** Stored streak while it can still be extended (no missed day, or enough freezes), else 0. */
     public static function liveStreak(PlayerProgression $p): int
     {
-        $yesterday = Carbon::now('UTC')->subDay()->toDateString();
+        $missed = self::missedDays($p);
 
-        return $p->last_played_date?->toDateString() >= $yesterday ? (int) $p->current_streak : 0;
+        return $missed !== null && $missed <= (int) $p->streak_freezes ? (int) $p->current_streak : 0;
+    }
+
+    /** Whole UTC days without a play since the last one, or null if never played. */
+    private static function missedDays(PlayerProgression $p): ?int
+    {
+        if ($p->last_played_date === null) {
+            return null;
+        }
+
+        $last = Carbon::parse($p->last_played_date->toDateString(), 'UTC');
+
+        return max(0, (int) $last->diffInDays(Carbon::now('UTC')->startOfDay()) - 1);
     }
 
     /** @return list<string> Sources finished since 00:00 UTC, for the daily tick marks. */
@@ -124,6 +144,22 @@ class ProgressionService
         });
     }
 
+    /**
+     * Streak credit for everyone who finished a room game. Sorted, so two rooms
+     * settling at once lock shared players in the same order.
+     *
+     * @param  list<?string>  $guestUuids
+     */
+    public function markPartyPlayed(array $guestUuids, string $source): void
+    {
+        $uuids = array_unique(array_filter($guestUuids));
+        sort($uuids);
+
+        foreach ($uuids as $uuid) {
+            $this->markPlayed($uuid, $source);
+        }
+    }
+
     private function advanceStreak(PlayerProgression $p): void
     {
         $today = Carbon::now('UTC')->toDateString();
@@ -133,7 +169,19 @@ class ProgressionService
             return;
         }
 
-        $p->current_streak = $last === Carbon::now('UTC')->subDay()->toDateString() ? $p->current_streak + 1 : 1;
+        $missed = self::missedDays($p);
+
+        if ($missed !== null && $missed <= (int) $p->streak_freezes) {
+            $p->streak_freezes -= $missed;
+            $p->current_streak++;
+        } else {
+            $p->current_streak = 1;
+        }
+
+        if ($p->current_streak % self::FREEZE_EVERY_DAYS === 0) {
+            $p->streak_freezes = min(self::MAX_STREAK_FREEZES, $p->streak_freezes + 1);
+        }
+
         $p->longest_streak = max($p->longest_streak, $p->current_streak);
         $p->last_played_date = $today;
     }
@@ -149,6 +197,7 @@ class ProgressionService
             'elo_rating' => $p->elo_rating,
             'current_streak' => self::liveStreak($p),
             'longest_streak' => $p->longest_streak,
+            'streak_freezes' => (int) $p->streak_freezes,
             'games_played' => $p->games_played,
             'games_won' => $p->games_won,
             'peak_elo' => (int) $p->peak_elo,
@@ -198,6 +247,11 @@ class ProgressionService
     public function awardLocked(PlayerProgression $p, array $match, string $key): array
     {
         $reward = self::matchReward($match['won'], $match['score'], $match['rounds_played']);
+        // Solo results are client-reported: a daily cap keeps the weekly league honest.
+        $reduced = $this->paidPlaysToday($p, $match['source']) >= self::FULL_REWARD_PLAYS;
+        if ($reduced) {
+            $reward = ['xp' => intdiv($reward['xp'], 4), 'coins' => intdiv($reward['coins'], 4)];
+        }
         $streakXp = $streakCoins = 0;
         $earnsXp = ! in_array($match['source'], self::NON_XP_SOURCES, true);
 
@@ -249,6 +303,7 @@ class ProgressionService
                 'xp' => $xp,
                 'coins' => $coins,
                 'streak_bonus_xp' => $streakXp,
+                'reduced' => $reduced,
                 'leveled_up' => $p->level > $prevLevel,
                 'previous_level' => $prevLevel,
                 'new_level' => $p->level,
@@ -256,6 +311,15 @@ class ProgressionService
                 'new_rank' => $p->rank_tier,
             ],
         ];
+    }
+
+    private function paidPlaysToday(PlayerProgression $p, string $source): int
+    {
+        return $p->transactions()
+            ->where('source', $source)
+            ->where('coins_delta', '>', 0)
+            ->where('created_at', '>=', Carbon::now('UTC')->startOfDay())
+            ->count();
     }
 
     private const PARTY_SOURCES = ['pass_the_bomb', 'forehead_charades', 'weeb_feud'];

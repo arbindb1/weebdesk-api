@@ -83,6 +83,12 @@ class ImposterRoom extends Model
         return $this->players->contains('player_uuid', $uuid);
     }
 
+    /** Room-local id of a player, safe to show to others. Null once they left. */
+    public function playerId(?string $uuid): ?int
+    {
+        return $uuid === null ? null : $this->players->firstWhere('player_uuid', $uuid)?->id;
+    }
+
     public function totalTurns(): int
     {
         return count($this->turn_order_json) * $this->clue_cycles;
