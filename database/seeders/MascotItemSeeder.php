@@ -5,7 +5,10 @@ namespace Database\Seeders;
 use App\Models\MascotItem;
 use Illuminate\Database\Seeder;
 
-/** Mascot wardrobe catalog, original designs only. Upserted on `slug`, so it is safe to run again. */
+/**
+ * Mascot wardrobe catalog. Some items nod to famous anime looks: names and art stay generic, with no
+ * character names, series titles or logos. Upserted on `slug`, so it is safe to run again.
+ */
 class MascotItemSeeder extends Seeder
 {
     /**
@@ -64,6 +67,27 @@ class MascotItemSeeder extends Seeder
             ['outfit_dragon_onesie', 'Dragon Onesie', 'epic', 430, 1, '#34D399', '#FBBF24', 'Small dragon, big opinions'],
             ['outfit_mecha_suit', 'Mecha Pilot Suit', 'legendary', 0, 28, '#F8FAFC', '#E11D48', 'Get in the robot'],
             ['outfit_star_knight', 'Star Knight Armor', 'legendary', 0, 38, '#94A3B8', '#FBBF24', 'Oath sworn, cape ironed'],
+            ['outfit_straw_captain', 'Sea Captain Vest', 'rare', 240, 1, '#DC2626', '#FACC15', 'Set sail, then find a map'],
+            ['outfit_orange_shinobi', 'Loud Ninja Tracksuit', 'rare', 240, 1, '#F97316', '#1F2937', 'Stealth is for other ninjas'],
+            ['outfit_hemp_kimono', 'Hemp Leaf Kimono', 'rare', 250, 1, '#F9A8D4', '#DB2777', 'Sleeps through the daytime'],
+            ['outfit_hero_jumpsuit', 'Hero Course Jumpsuit', 'rare', 260, 1, '#15803D', '#DC2626', 'Go past your limit'],
+            ['outfit_sorcerer_uniform', 'Curse Academy Uniform', 'epic', 330, 1, '#27294A', '#FBBF24', 'Homework: one exorcism'],
+            ['outfit_breath_checker', 'Breath Style Haori', 'epic', 350, 1, '#16A085', '#134E4A', 'Kind heart, sharp sword'],
+            ['outfit_thunder_haori', 'Thunderclap Haori', 'epic', 350, 1, '#FACC15', '#FFFFFF', 'Strongest when asleep'],
+            ['outfit_moon_guardian', 'Moon Guardian Uniform', 'epic', 370, 1, '#FFFFFF', '#2563EB', 'Justice after homework'],
+            ['outfit_scout_harness', 'Wall Scout Jacket', 'epic', 380, 1, '#B08250', '#6B4423', 'Give your heart to the wall'],
+            ['outfit_crimson_cloud', 'Crimson Cloud Cloak', 'epic', 420, 1, '#1F2030', '#DC2626', 'Ten members, no days off'],
+            ['outfit_soul_captain', 'Soul Captain Haori', 'legendary', 0, 24, '#F8FAFC', '#1F2233', 'The thirteenth seat is open'],
+            ['outfit_warrior_armor', 'Warrior Race Armor', 'legendary', 0, 34, '#F8FAFC', '#EAB308', 'Pride comes before the power-up'],
+        ],
+        'hood' => [
+            ['hood_off', 'Hood Down', 'common', 0, 1, '#FF9F82', '#E0705F', 'Let the hair breathe'],
+            ['hood_plain', 'Plain Hood', 'common', 0, 1, '#FF9F82', '#FFC9B5', 'Controllers on charge'],
+            ['hood_bear', 'Bear Ears', 'common', 90, 1, '#FF9F82', '#FFE0D3', 'Hibernates between seasons'],
+            ['hood_cat', 'Cat Ears', 'common', 90, 1, '#FF9F82', '#FFD0DC', 'Lands on its feet'],
+            ['hood_bunny', 'Bunny Ears', 'rare', 150, 1, '#FF9F82', '#FFD0DC', 'Hops straight to the finale'],
+            ['hood_fox', 'Fox Ears', 'rare', 160, 1, '#FF9F82', '#FFF1E8', 'Clever, and knows it'],
+            ['hood_frog', 'Frog Eyes', 'rare', 170, 1, '#FF9F82', '#FFF1E8', 'Summoned from a small pond'],
         ],
         'expression' => [
             ['expr_joy', 'Pure Joy', 'common', 0, 1, '#F59E0B', '#FDE68A', 'Eyes closed, heart full'],
@@ -94,6 +118,9 @@ class MascotItemSeeder extends Seeder
             ['eyes_star_pupil', 'Starlit Eyes', 'epic', 300, 1, '#DB2777', '#FEF08A', 'Born for the stage'],
             ['eyes_love', 'Lovestruck Eyes', 'epic', 300, 1, '#F472B6', '#FFF1F2', 'Confession scene ready'],
             ['eyes_ripple', 'Ripple Eyes', 'legendary', 0, 32, '#A78BFA', '#4C1D95', 'They see one move ahead'],
+            ['eyes_copy_wheel', 'Copy Wheel Eyes', 'epic', 340, 1, '#DC2626', '#FCA5A5', 'Saw your move, kept it'],
+            ['eyes_endless_sky', 'Endless Sky Eyes', 'legendary', 0, 27, '#38BDF8', '#E0F2FE', 'Nothing ever reaches them'],
+            ['eyes_all_seeing', 'All-Seeing Eyes', 'epic', 320, 1, '#E0E7FF', '#A5B4FC', 'Not one blind spot. Maybe one'],
         ],
         'hair' => [
             ['hair_hero_spikes', 'Hero Spikes', 'common', 90, 1, '#2B2B40', '#8B8BB0', 'Gravity is a suggestion'],
@@ -108,6 +135,23 @@ class MascotItemSeeder extends Seeder
             ['hair_flame_crest', 'Flame Crest', 'epic', 330, 1, '#EF4444', '#FDBA74', 'Burns brighter when losing'],
             ['hair_split_dye', 'Split Dye', 'epic', 360, 1, '#F8FAFC', '#E11D48', 'Half hero, half storm'],
             ['hair_golden_upsweep', 'Golden Surge', 'legendary', 0, 22, '#FACC15', '#FFFBEB', 'Past the limit, again'],
+            ['hair_straw_captain', 'Sea Captain Mop', 'common', 120, 1, '#26262F', '#77778C', 'Salt water and no comb'],
+            ['hair_moss_swordsman', 'Moss Swordsman', 'common', 120, 1, '#4D9A5B', '#A7D9A8', 'Lost on a straight road'],
+            ['hair_vessel_undercut', 'Cursed Undercut', 'rare', 200, 1, '#F48FA9', '#5B3340', 'Two souls, one barber'],
+            ['hair_green_hero', 'Underdog Curls', 'rare', 200, 1, '#1E6B45', '#4ADE80', 'Takes notes on everything'],
+            ['hair_captain_undercut', 'Clean Captain Cut', 'rare', 210, 1, '#272733', '#3A3A48', 'Spotless, like the room'],
+            ['hair_thunder_bob', 'Thunder Bob', 'rare', 220, 1, '#FDE047', '#F97316', 'Screams first, strikes later'],
+            ['hair_blast_spikes', 'Blast Spikes', 'rare', 220, 1, '#EBD9A0', '#FFF7DB', 'Volume in every sense'],
+            ['hair_water_slayer', 'Ember Sweep', 'rare', 230, 1, '#6B2434', '#B5453F', 'Smells trouble coming'],
+            ['hair_sunburst', 'Sunburst Spikes', 'rare', 230, 1, '#FBC531', '#FFF3B0', 'Will be leader one day'],
+            ['hair_soul_substitute', 'Substitute Spikes', 'rare', 230, 1, '#F58A2A', '#FFD0A0', 'It is natural, sir'],
+            ['hair_bamboo_sister', 'Little Sister Waves', 'epic', 320, 1, '#2B1B22', '#F97316', 'Carried everywhere, kicks hard'],
+            ['hair_lone_avenger', 'Lone Avenger', 'epic', 330, 1, '#23263F', '#6B74A8', 'Left the village in season one'],
+            ['hair_moon_buns', 'Moon Buns', 'epic', 340, 1, '#FCD34D', '#FFF7CC', 'Late for school, on time for evil'],
+            ['hair_warrior_palm', 'Warrior Palm', 'epic', 350, 1, '#1F1F2B', '#6E6E88', 'Never changes, even wet'],
+            ['hair_copy_ninja', 'Copy Ninja Silver', 'epic', 360, 1, '#CBD5E1', '#F8FAFC', 'Late again, lost on the road of life'],
+            ['hair_limitless_white', 'Limitless White', 'legendary', 0, 29, '#F1F5F9', '#FFFFFF', 'The strongest, just ask'],
+            ['hair_wild_hunter', 'Wild Hunter Spikes', 'epic', 350, 1, '#20242C', '#4ADE80', 'Gone fishing for a parent'],
         ],
         'face' => [
             ['face_round_glasses', 'Scholar Glasses', 'common', 60, 1, '#3B2F63', '#BAE6FD', 'Push them up before explaining'],
@@ -123,6 +167,15 @@ class MascotItemSeeder extends Seeder
             ['face_cool_shades', 'Cool Shades', 'rare', 180, 1, '#1F2937', '#94A3B8', 'Deal with it, villain'],
             ['face_eyepatch', 'Sealed Eye Patch', 'rare', 190, 1, '#1E1B4B', '#F43F5E', 'My right eye aches'],
             ['face_monocle', 'Butler Monocle', 'epic', 260, 1, '#FBBF24', '#E0F2FE', 'Tea is served'],
+            ['face_stitch_scar', 'Cheek Stitch Scar', 'common', 70, 1, '#7F3B34', '#FFE1CC', 'Proved it, with two stitches'],
+            ['face_eye_slash', 'Crossed Eye Scar', 'rare', 160, 1, '#9F1239', '#FDA4AF', 'That side is the good side'],
+            ['face_ember_mark', 'Ember Brow Mark', 'rare', 180, 1, '#991B1B', '#DC2626', 'It was a smaller scar before'],
+            ['face_sun_earrings', 'Sunrise Earrings', 'rare', 190, 1, '#FFFFFF', '#DC2626', 'A family dance, in paper'],
+            ['face_bamboo_muzzle', 'Bamboo Muzzle', 'rare', 210, 1, '#84CC5A', '#B91C1C', 'Mmph, mmmph'],
+            ['face_blindfold', 'Strongest Blindfold', 'epic', 330, 1, '#1F2030', '#4B4D6B', 'Still sees you'],
+            ['face_curse_marks', 'Curse King Marks', 'epic', 340, 1, '#1F2030', '#DC2626', 'A roommate in your head'],
+            ['face_spiral_mask', 'Spiral Mask', 'epic', 360, 1, '#F28A2E', '#7C2D12', 'Good boy, or is he'],
+            ['face_hollow_mask', 'Broken Hollow Mask', 'legendary', 0, 31, '#F8FAFC', '#DC2626', 'The voice inside says hi'],
         ],
         'headwear' => [
             ['head_ribbon_band', 'Ribbon Headband', 'common', 60, 1, '#EF4444', '#FFFFFF', 'Tied tight, focus on'],
@@ -145,6 +198,13 @@ class MascotItemSeeder extends Seeder
             ['head_moon_tiara', 'Moon Tiara', 'epic', 340, 1, '#FBBF24', '#EC4899', 'In the name of bedtime'],
             ['head_tiny_tophat', 'Phantom Top Hat', 'epic', 340, 1, '#1E1B4B', '#F43F5E', 'Stole the show, literally'],
             ['head_dragon_horns', 'Dragon Horns', 'legendary', 0, 26, '#6D28D9', '#FBBF24', 'Three thousand years old'],
+            ['head_straw_captain', 'Treasured Straw Hat', 'rare', 200, 1, '#F2C75C', '#DC2626', 'A promise, not a hat'],
+            ['head_tilted_band', 'Tilted Ninja Band', 'rare', 190, 1, '#27365C', '#CBD5E1', 'One eye is plenty'],
+            ['head_trainer_cap', 'Monster Tamer Cap', 'rare', 200, 1, '#DC2626', '#FFFFFF', 'Ten years old forever'],
+            ['head_surgeon_cap', 'Spotted Surgeon Cap', 'rare', 210, 1, '#F8FAFC', '#3F3F4F', 'The operation was a theft'],
+            ['head_reindeer_hat', 'Ship Doctor Hat', 'epic', 300, 1, '#EC6A8C', '#8B5A3C', 'Compliments do not work. Stop it'],
+            ['head_mind_cones', 'Mind Link Cones', 'epic', 320, 1, '#DC2626', '#FCA5A5', 'Sync ratio: dramatic'],
+            ['head_boar_mask', 'Boar King Mask', 'epic', 340, 1, '#8A93A6', '#F2A7A7', 'Charge now, plan never'],
         ],
         'accessory' => [
             ['acc_bento_box', 'Lunch Bento', 'common', 70, 1, '#B91C1C', '#FDE68A', 'Packed with care'],
@@ -166,6 +226,14 @@ class MascotItemSeeder extends Seeder
             ['acc_fox_tails', 'Fox Spirit Tails', 'epic', 460, 1, '#FB923C', '#FFF7ED', 'Grows one per century'],
             ['acc_demon_wings', 'Little Demon Wings', 'epic', 440, 1, '#4C1D95', '#F472B6', 'Mostly for decoration'],
             ['acc_angel_wings', 'Guardian Wings', 'legendary', 0, 42, '#FFFFFF', '#BAE6FD', 'Feathers in every finale'],
+            ['acc_meat_bone', 'Cartoon Meat', 'common', 90, 1, '#B45333', '#FFF7ED', 'One bite, whole arc'],
+            ['acc_star_orb', 'Four-Star Orb', 'rare', 210, 1, '#F59E0B', '#DC2626', 'Six more to go'],
+            ['acc_wind_shuriken', 'Great Wind Star', 'rare', 240, 1, '#64748B', '#CBD5E1', 'Folds up for travel'],
+            ['acc_fate_notebook', 'Fateful Notebook', 'epic', 320, 1, '#18181B', '#F4F4F5', 'Keep it away from names'],
+            ['acc_bamboo_box', 'Sunproof Travel Box', 'epic', 340, 1, '#A87445', '#5B3A1E', 'Little sister inside. Knock first'],
+            ['acc_triple_blades', 'Three-Blade Set', 'epic', 400, 1, '#16A34A', '#B91C1C', 'The third one is for the teeth'],
+            ['acc_spiral_sphere', 'Spiral Sphere', 'epic', 420, 1, '#60A5FA', '#E0F2FE', 'Took one summer and three balloons'],
+            ['acc_giant_cleaver', 'Giant Cleaver Sword', 'legendary', 0, 33, '#AEB9CC', '#4B5563', 'Too big to be called a sword'],
         ],
         'aura' => [
             ['aura_sakura_drift', 'Petal Drift', 'common', 120, 1, '#F9A8D4', '#BE185D', 'Spring follows you'],
@@ -179,6 +247,8 @@ class MascotItemSeeder extends Seeder
             ['aura_snowfall', 'First Snow', 'rare', 200, 1, '#FFFFFF', '#60A5FA', 'The quiet episode'],
             ['aura_speed_lines', 'Speed Lines', 'epic', 330, 1, '#1E1B4B', '#F43F5E', 'Dramatic standing still'],
             ['aura_dragon_fire', 'Dragon Fire', 'legendary', 0, 36, '#EF4444', '#FDE047', 'The ground gave up first'],
+            ['aura_black_flash', 'Black Flash', 'epic', 380, 1, '#EF4444', '#111018', 'One hit, perfect timing'],
+            ['aura_fox_cloak', 'Fox Spirit Cloak', 'legendary', 0, 44, '#F97316', '#FDBA74', 'The guest woke up'],
         ],
         'frame' => [
             ['frame_guild_basic', 'Guild Border', 'common', 0, 1, '#1E1B4B', '#C7D2FE', 'Member in good standing'],
@@ -195,6 +265,7 @@ class MascotItemSeeder extends Seeder
     /** Owned by everyone. Which of them a new player wears is up to MascotWardrobeService. */
     private const DEFAULTS = [
         'bg_guild_slate', 'base_classic', 'outfit_recruit_tunic', 'frame_guild_basic',
+        'hood_off', 'hood_plain',
         'expr_joy', 'expr_wink', 'expr_determined', 'expr_tears',
     ];
 
