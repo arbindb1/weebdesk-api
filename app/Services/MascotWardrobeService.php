@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 class MascotWardrobeService
 {
     /** In render order, back to front. */
-    public const SLOTS = ['background', 'base', 'outfit', 'face', 'headwear', 'accessory', 'aura', 'frame'];
+    public const SLOTS = ['background', 'base', 'outfit', 'expression', 'eyes', 'hair', 'face', 'headwear', 'accessory', 'aura', 'frame'];
 
     private const STARTERS = ['base_classic', 'bg_guild_slate', 'outfit_recruit_tunic', 'frame_guild_basic'];
 

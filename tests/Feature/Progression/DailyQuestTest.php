@@ -20,7 +20,7 @@ function questRecord(array $headers, string $source, string $key, int $score = 1
 /** Plays enough of everything to finish any possible quest. */
 function questGrind(array $headers): void
 {
-    foreach (['poster_snipe', 'guild_gatekeeper', 'blind_rank', 'anime_blitz'] as $source) {
+    foreach (['poster_snipe', 'guild_gatekeeper', 'blind_rank', 'anime_blitz', 'seal_clash'] as $source) {
         questRecord($headers, $source, "{$source}-1");
         questRecord($headers, $source, "{$source}-2");
     }
@@ -63,12 +63,12 @@ test('every quest in rotation can be finished by playing, and pays once', functi
     $this->getJson('/api/v1/progression/me', $headers)
         ->assertJsonPath('data.daily_quests.all_clear.claimed', true)
         ->assertJsonPath('data.daily_quests.quests.0.claimed', true);
-})->with(range(0, 11));
+})->with(range(0, 29));
 
 test('a quest from another day cannot be claimed', function () {
     $headers = guest();
     questGrind($headers);
-    $missing = collect(['poster_snipe', 'guild_gatekeeper', 'anime_blitz', 'blind_rank'])
+    $missing = collect(['poster_snipe', 'guild_gatekeeper', 'anime_blitz', 'blind_rank', 'seal_clash'])
         ->diff(array_column(DailyQuestService::questsFor(Carbon::now('UTC')), 'key'))->first();
 
     $this->postJson("/api/v1/progression/quests/{$missing}/claim", [], $headers)->assertStatus(409);

@@ -30,6 +30,7 @@ class DailyQuestService
             ['key' => 'guild_gatekeeper', 'title' => 'Work a Guild Gatekeeper shift', 'metric' => 'source', 'source' => 'guild_gatekeeper', 'target' => 1, 'coins' => 20],
             ['key' => 'anime_blitz', 'title' => 'Play 2 runs of 4-Button Blitz', 'metric' => 'source', 'source' => 'anime_blitz', 'target' => 2, 'coins' => 20],
             ['key' => 'blind_rank', 'title' => 'Lock in a Blind Rank 5', 'metric' => 'source', 'source' => 'blind_rank', 'target' => 1, 'coins' => 20],
+            ['key' => 'seal_clash', 'title' => 'Fight a run of Seal Clash', 'metric' => 'source', 'source' => 'seal_clash', 'target' => 1, 'coins' => 20],
         ],
         [
             ['key' => 'earn_xp_150', 'title' => 'Earn 150 XP', 'metric' => 'xp', 'target' => 150, 'coins' => 30],
